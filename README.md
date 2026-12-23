@@ -167,7 +167,7 @@ pnpm --filter @repo/cms exec playwright install chromium
 ## 已知问题与未完成项
 
 - **Web 尚未接入 CMS。** 首页仍是 `create-next-app` 的默认页面；全仓库没有向 Payload 发起的请求，`PAYLOAD_API_URL` 尚未使用，也还没有实际的共享 DTO。
-- **CMS 尚无业务内容模型。** 目前只注册了 `Users` 和 `Media`，没有 `Pages`、文章、导航、站点设置、SEO、Blocks、草稿/版本或预览配置。
+- **CMS 尚无业务内容模型。** 目前只注册了 `Users` 和 `Media`，没有 `Pages`、文章、导航、站点设置、Blocks、草稿/版本或预览配置。
 - **没有 migration 文件。** 当前开发库依赖 Payload 的开发态 schema push，不应将其作为生产数据库初始化方案。
 - **E2E 尚未完成验证。** 当前环境未安装 Playwright Chromium；需要先安装浏览器后再运行。仓库也还没有 CI 配置。
 
