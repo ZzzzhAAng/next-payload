@@ -1,0 +1,17 @@
+{
+    "name": "next-payload",
+    "private": true,
+    "packageManager": "pnpm@11.29.1",
+    "engines": {
+        "node": ">=26.13.1",
+        "pnpm": ">=11 <12"
+    },
+    "scripts": {
+        "dev": "pnpm -r --parallel --filter \"./apps/*\" dev",
+        "dev:cms": "pnpm --filter @repo/cms dev",
+        "dev:web": "pnpm --filter @repo/web dev",
+        "build": "pnpm -r --filter \"./apps/*\" build",
+        "lint": "pnpm -r --if-present lint",
+        "typecheck": "pnpm -r --if-present typecheck"
+    }
+}
