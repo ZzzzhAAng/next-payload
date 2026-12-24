@@ -2,10 +2,6 @@
 
 基于 pnpm workspace 的 Next.js 与 Payload CMS 项目：`apps/cms` 负责内容管理与内容 API，`apps/web` 是独立的前台应用。
 
-> **项目状态：早期脚手架。**
->
-> 目前已经有可构建的 CMS 和 Web 应用，但还没有完成从 CMS 内容生产到 Web 前台渲染的真实链路。当前只有 `Users`、`Media` 两个集合，Web 仍是 Next.js 默认首页。具体完成度和已知问题见下文，请不要把尚未实现的规划当作现有能力。
-
 ## 技术栈
 
 | 位置 | 主要技术 |
@@ -22,27 +18,38 @@
 .
 ├── apps/
 │   ├── cms/                    # Payload 管理端、REST/GraphQL API 和 CMS 容器配置
-│   │   ├── src/collections/    # Users、Media
+│   │   ├── src/blocks/         # Pages 的 Blocks：Hero、RichTextSection、MediaBlock
+│   │   ├── src/collections/    # Users、Media、Pages
+│   │   ├── src/endpoints/      # DTO 端点与映射
+│   │   ├── src/globals/        # SiteSettings
+│   │   ├── src/migrations/     # 提交入库的 PostgreSQL migrations
+│   │   ├── src/utilities/      # revalidate web 等工具
 │   │   ├── src/payload.config.ts
 │   │   └── tests/              # 集成测试与 Playwright E2E
-│   └── web/                    # 独立前台（当前为 create-next-app 脚手架）
-│       └── src/app/
+│   └── web/                    # 独立前台：按 DTO 渲染 CMS 内容
+│       └── src/
+│           ├── app/            # /、/[slug]、/preview、/api/revalidate
+│           ├── components/blocks/
+│           └── lib/api.ts
+├── packages/
+│   └── types/                  # @repo/types：CMS 与前台共享的 DTO 契约
+├── .github/workflows/ci.yml    # GitHub Actions CI
 ├── .dockerignore
 ├── pnpm-workspace.yaml
 ├── pnpm-lock.yaml
 └── package.json
 ```
 
-未来计划的数据通路是：
+数据通路：
 
 ```text
-apps/web ──HTTP API──> apps/cms（Payload）──> PostgreSQL
-                            ├── /admin
-                            ├── /api/*
-                            └── /api/graphql
+apps/web ──HTTP API（DTO 端点）──> apps/cms（Payload）──> PostgreSQL
+                                     ├── /admin
+                                     ├── /api/*
+                                     └── /api/graphql
 ```
 
-Web 目前尚未请求 CMS，图中的 HTTP 数据通路还没有接通。
+Web 只在 `apps/web/src/lib/api.ts` 中请求 CMS 的 DTO 端点；前台只消费 `@repo/types` 的公共 DTO，不导入 Payload 类型。
 
 ## 开始使用
 
@@ -75,6 +82,8 @@ PAYLOAD_SECRET=<替换为长随机字符串>
 
 `PAYLOAD_SECRET` 可以用 `openssl rand -hex 32` 生成。数据库密码必须与 `DATABASE_URL` 中的密码一致；如果修改 `POSTGRES_PASSWORD`，同时更新 `DATABASE_URL`。使用已有数据库时，以已有凭据为准。`.env` 和 `.env.local` 已被 git 忽略，不要提交真实凭据。
 
+可选的缓存失效配置：`apps/cms/.env` 与 `apps/web/.env.local` 中的 `REVALIDATE_SECRET` 必须一致；`apps/cms/.env` 的 `WEB_URL` 指向 Web 前台（默认 `http://localhost:3001`）。未配置时 CMS 不会在内容变化后通知前台，前台缓存要等 `cacheLife` 过期。
+
 ### 2. 启动本地数据库
 
 ```bash
@@ -105,7 +114,17 @@ pnpm dev:web   # 仅 Web
 | GraphQL | http://localhost:3000/api/graphql |
 | Web 前台 | http://localhost:3001 |
 
-首次启动且 `users` 集合为空时，访问 `/admin` 会进入创建首个管理员的流程。开发模式下 Payload 会通过 schema push 创建/更新数据库表，当前仓库还没有提交 migration 文件。
+首次启动且 `users` 集合为空时，访问 `/admin` 会进入创建首个管理员的流程。
+
+开发模式（`NODE_ENV !== 'production'`）下 Payload 仍会用 schema push 自动创建/更新本地表；**生产环境不 push**。首版 migration 位于 `apps/cms/src/migrations/`，对空库执行：
+
+```bash
+pnpm --filter @repo/cms migrate
+```
+
+修改集合配置后，用 `pnpm --filter @repo/cms migrate:create <name>` 生成新的 migration 并一并提交；`migrate:status` 查看状态，`migrate:down` 回退最近一次 migration。
+
+如果本地开发库已经由 schema push 建好，对同一个库直接 `migrate` 会因表已存在而失败；请换一个空库执行，或先用 `pnpm --filter @repo/cms migrate:fresh` 重建本地库（会清空数据）。
 
 ### 构建 CMS 容器镜像
 
@@ -120,7 +139,9 @@ docker run --rm -p 3000:3000 \
   next-payload-cms
 ```
 
-`apps/cms/Dockerfile` 使用 Next.js standalone 输出和仓库根构建上下文。Linux 上若没有 `host.docker.internal`，请把 `DATABASE_URL` 中的主机改为容器可访问的宿主机地址或数据库服务地址。媒体上传目录通过 `cms-media` 卷持久化；容器只连接已经启动的 PostgreSQL，不会自动执行数据库迁移。
+`apps/cms/Dockerfile` 使用 Next.js standalone 输出和仓库根构建上下文。Linux 上若没有 `host.docker.internal`，请把 `DATABASE_URL` 中的主机改为容器可访问的宿主机地址或数据库服务地址。媒体上传目录通过 `cms-media` 卷持久化。
+
+容器不会自动执行数据库迁移：部署前在部署流水线中用目标 `DATABASE_URL`、`PAYLOAD_SECRET`，从仓库根目录执行 `pnpm --filter @repo/cms migrate`，再启动容器。
 
 ## 环境变量
 
@@ -129,7 +150,9 @@ docker run --rm -p 3000:3000 \
 | `apps/cms/.env` | `DATABASE_URL` | PostgreSQL 连接串，Payload 必需 |
 | `apps/cms/.env` | `POSTGRES_PASSWORD` | Compose 初始化本地 PostgreSQL 的密码，需与 `DATABASE_URL` 保持一致 |
 | `apps/cms/.env` | `PAYLOAD_SECRET` | Payload 登录和令牌签名密钥，Payload 必需 |
-| `apps/web/.env.local` | `PAYLOAD_API_URL` | 预留给 Web 访问 CMS 的地址；**当前代码尚未读取该变量** |
+| `apps/web/.env.local` | `PAYLOAD_API_URL` | Web 访问 CMS DTO API 的基地址（含 `/api`） |
+| `apps/cms/.env` | `WEB_URL` | 可选，Web 前台地址；内容变更时用来调用 `/api/revalidate` |
+| `apps/cms/.env` + `apps/web/.env.local` | `REVALIDATE_SECRET` | 可选，两端一致的共享密钥，用于鉴权 revalidate 请求 |
 
 ## 常用命令
 
@@ -138,12 +161,15 @@ docker run --rm -p 3000:3000 \
 | `pnpm dev` | 并行启动 CMS 和 Web |
 | `pnpm dev:cms` / `pnpm dev:web` | 单独启动 CMS / Web |
 | `pnpm build` | 构建全部应用 |
-| `pnpm typecheck` | 运行各 workspace 的 TypeScript 检查（当前没有脚本的包会被跳过） |
-| `pnpm lint` | 运行全部 workspace 的 lint（CMS 目前有 3 条警告、0 个错误） |
+| `pnpm typecheck` | 运行各 workspace 的 TypeScript 检查（web 会先执行 `next typegen`） |
+| `pnpm lint` | 运行全部 workspace 的 lint |
 | `pnpm --filter @repo/cms test:int` | 运行 CMS 集成测试 |
 | `pnpm --filter @repo/cms test:e2e` | 运行 CMS E2E 测试；需先安装 Playwright 浏览器 |
 | `pnpm --filter @repo/cms generate:types` | 根据 Payload 配置重新生成 `src/payload-types.ts` |
 | `pnpm --filter @repo/cms generate:importmap` | 重新生成 Payload Admin import map |
+| `pnpm --filter @repo/cms migrate` | 应用尚未执行的 migration |
+| `pnpm --filter @repo/cms migrate:create <name>` | 按当前配置生成新的 migration |
+| `pnpm --filter @repo/cms migrate:status` | 查看 migration 状态 |
 
 修改 `apps/cms/src/collections/` 或 `payload.config.ts` 后，应重新运行 `generate:types`；如果改动了自定义 Admin 组件，还要重新运行 `generate:importmap`。不要手工编辑生成的 `payload-types.ts` 和 `importMap.js`。
 
@@ -153,30 +179,29 @@ docker run --rm -p 3000:3000 \
 pnpm --filter @repo/cms exec playwright install chromium
 ```
 
-## 当前已实现
+## CI
 
-- 独立的 Payload 3 CMS 应用，使用 PostgreSQL 和 Lexical 富文本编辑器。
-- Payload Admin、REST API 和 GraphQL API。
-- `Users` 认证集合，以及支持公开读取的 `Media` 上传集合。
-- 独立的 `apps/web` Next.js App Router 应用，带 Tailwind CSS 的基础样式。
-- 两个应用的 typecheck、lint 和生产构建可通过（lint 有 3 条警告、0 个错误）；CMS 集成测试可通过。
-- 未登录用户不能写入 `users` 或 `media`；`media` 允许匿名读取。
-- 仅启动 PostgreSQL 的本地 Compose 配置，以及 CMS 的 Next.js standalone 生产镜像配置。
-- CMS 不再提供示例前台；它的入口是 `/admin` 和 API，公开前台只由 `apps/web` 承担。
+`.github/workflows/ci.yml` 在 push 到 `main` 和 pull request 时运行：PostgreSQL service → migration 存在性检查 → `migrate` → lint → typecheck → build → CMS 集成测试 → Playwright E2E。
 
-## 已知问题与未完成项
+## 内容 DTO API
 
-- **Web 尚未接入 CMS。** 首页仍是 `create-next-app` 的默认页面；全仓库没有向 Payload 发起的请求，`PAYLOAD_API_URL` 尚未使用，也还没有实际的共享 DTO。
-- **CMS 尚无业务内容模型。** 目前只注册了 `Users` 和 `Media`，没有 `Pages`、文章、导航、站点设置、Blocks、草稿/版本或预览配置。
-- **没有 migration 文件。** 当前开发库依赖 Payload 的开发态 schema push，不应将其作为生产数据库初始化方案。
-- **E2E 尚未完成验证。** 当前环境未安装 Playwright Chromium；需要先安装浏览器后再运行。仓库也还没有 CI 配置。
+`apps/web` 通过下面两个端点读取内容，响应分别对应 `@repo/types` 的 `PageDTO` 与 `SiteSettingsDTO`：
 
-## 后续方向
+| 端点 | 响应 | 说明 |
+| --- | --- | --- |
+| `GET /api/pages/slug/:slug` | `PageDTO` | 只返回发布内容；已登录可用 `?draft=true` 读取草稿；不可见或不存在时返回 404 |
+| `GET /api/globals/site-settings/dto` | `SiteSettingsDTO` | 站点名 |
 
-1. 建立最小的业务内容模型（建议从 `Pages` 和类型化 Blocks 开始），并补上 draft/publish、版本和 preview 能力。
-2. 让 Web 通过 CMS 的 HTTP API 获取内容，并用共享 DTO 约束前台数据；前台只依赖公开 DTO，不导入 Payload 内部类型或配置。
-3. 补齐 migration 和生产发布流程，包括数据库迁移、备份和媒体存储策略。
-4. 建立分应用的 CI 验证和项目级开发约定，再继续扩展页面和前台表现层。
+`RichTextSectionBlockDTO.html` 已由 CMS 转换好；`MediaDTO.url` 已按请求 origin 补全为绝对地址。不要在 Web 侧再引入 Lexical 或 Payload 类型；`RichTextSection` 的编辑器禁用了无法转换为 HTML 的 relationship 节点。
+
+前台约定：`/` 读取 slug 为 `home` 的已发布页面（不存在时显示引导文案，不返回 404）；其他页面通过 `/<slug>` 访问，未命中或未发布时调用 `notFound()`。`apps/web/src/lib/api.ts` 是全仓库唯一请求 CMS 的地方。
+
+## 扩展一个 Block
+
+1. 在 `apps/cms/src/blocks/` 新增 Block 配置，并加入 `Pages` 的 `content.blocks`，重新运行 `generate:types`（涉及 Admin 组件时还要 `generate:importmap`）。
+2. 在 `packages/types/src/index.ts` 增加对应 DTO 类型并并入 `BlockDTO`。
+3. 在 `apps/cms/src/endpoints/dto.ts` 的 `toBlockDTO` 中完成映射。
+4. 在 `apps/web/src/components/blocks/` 新建组件，并在 `index.tsx` 的 `BlockRenderer` switch 中加一个 `case`；`default` 的 `never` 检查会让遗漏在 typecheck 阶段暴露。
 
 ## 开发约定
 
@@ -184,3 +209,4 @@ pnpm --filter @repo/cms exec playwright install chromium
 - **跨应用只通过 HTTP API 和共享 DTO 交互。** Web 不应导入 `apps/cms` 的源码、`payload.config`、`@payload-config` 或 Payload 内部类型。
 - **不要提交凭据或生成物之外的本地配置。** 密钥放入未被跟踪的 `.env` 文件，示例值只放在 `.env.example`。
 - **修改 Payload 集合后重新生成类型。** 如果变更影响前台 DTO，需要同步更新契约并通过两端检查。
+- **开发全过程应保持 SEO / GEO 友好 。**
