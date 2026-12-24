@@ -1,9 +1,25 @@
 import 'server-only'
 
-import type { PageDTO, SiteSettingsDTO } from '@repo/types'
+import type {
+  CategoryDTO,
+  NavigationDTO,
+  PageDTO,
+  PostDTO,
+  PostListDTO,
+  SiteSettingsDTO,
+} from '@repo/types'
 import { cacheLife, cacheTag } from 'next/cache'
 
 const DEFAULT_CMS_API_URL = 'http://localhost:3000/api'
+
+const EMPTY_NAVIGATION: NavigationDTO = { items: [] }
+
+const EMPTY_POST_LIST: PostListDTO = {
+  docs: [],
+  page: 1,
+  totalPages: 0,
+  totalDocs: 0,
+}
 
 const EMPTY_SITE_SETTINGS: SiteSettingsDTO = {
   siteName: { zh: '', en: '' },
@@ -53,6 +69,91 @@ export async function getPage(slug: string): Promise<PageDTO | null> {
   }
 }
 
+export async function getPost(slug: string): Promise<PostDTO | null> {
+  'use cache'
+  cacheLife('max')
+  cacheTag('posts', `post:${slug}`)
+
+  try {
+    const post = await request<PostDTO>(`/posts/slug/${encodeURIComponent(slug)}`)
+
+    if (post) {
+      cacheTag(`post:${post.id}`)
+
+      if (post.category) {
+        cacheTag(`posts:category:${post.category.slug}`)
+      }
+    }
+
+    return post
+  } catch (error) {
+    console.error(`[cms] failed to fetch post "${slug}"`, error)
+    return null
+  }
+}
+
+export type PostsQuery = {
+  /** Category slug, e.g. `news`. */
+  category?: string
+  page?: number
+  limit?: number
+}
+
+/** Published posts list (newest first), optionally filtered by category. */
+export async function getPosts(query: PostsQuery = {}): Promise<PostListDTO> {
+  'use cache'
+  cacheLife('max')
+  cacheTag('posts')
+
+  if (query.category) {
+    cacheTag(`posts:category:${query.category}`)
+  }
+
+  const params = new URLSearchParams()
+
+  if (query.category) params.set('category', query.category)
+  if (query.page && query.page > 1) params.set('page', String(query.page))
+  if (query.limit) params.set('limit', String(query.limit))
+
+  const search = params.toString()
+
+  try {
+    return (
+      (await request<PostListDTO>(`/posts/list${search ? `?${search}` : ''}`)) ??
+      EMPTY_POST_LIST
+    )
+  } catch (error) {
+    console.error('[cms] failed to fetch posts', error)
+    return EMPTY_POST_LIST
+  }
+}
+
+export async function getCategories(): Promise<CategoryDTO[]> {
+  'use cache'
+  cacheLife('max')
+  cacheTag('categories')
+
+  try {
+    return (await request<CategoryDTO[]>('/categories/dto')) ?? []
+  } catch (error) {
+    console.error('[cms] failed to fetch categories', error)
+    return []
+  }
+}
+
+export async function getNavigation(): Promise<NavigationDTO> {
+  'use cache'
+  cacheLife('max')
+  cacheTag('navigation')
+
+  try {
+    return (await request<NavigationDTO>('/globals/navigation/dto')) ?? EMPTY_NAVIGATION
+  } catch (error) {
+    console.error('[cms] failed to fetch navigation', error)
+    return EMPTY_NAVIGATION
+  }
+}
+
 /**
  * Preview helper: fetch a page (including its draft) using the CMS auth cookie.
  * It is intentionally uncached and must only be called from preview routes.
@@ -79,6 +180,31 @@ export async function getDraftPage(slug: string, cookie: string): Promise<PageDT
   }
 
   return (await response.json()) as PageDTO
+}
+
+/** Preview helper for posts; same cookie / no-store rules as `getDraftPage`. */
+export async function getDraftPost(slug: string, cookie: string): Promise<PostDTO | null> {
+  const response = await fetch(
+    `${cmsAPIURL()}/posts/slug/${encodeURIComponent(slug)}?draft=true`,
+    {
+      cache: 'no-store',
+      headers: {
+        Accept: 'application/json',
+        Cookie: cookie,
+      },
+    },
+  )
+
+  if (response.status === 404) {
+    return null
+  }
+
+  if (!response.ok) {
+    console.error(`[cms] failed to fetch draft post "${slug}" (${response.status})`)
+    return null
+  }
+
+  return (await response.json()) as PostDTO
 }
 
 export async function getSiteSettings(): Promise<SiteSettingsDTO> {

@@ -29,7 +29,9 @@ export async function POST(request: NextRequest) {
   }
 
   for (const tag of validTags) {
-    revalidateTag(tag, 'max')
+    // `'max'` serves stale content while revalidating (see Next 16 docs);
+    // a CMS webhook needs the next request to block and read fresh data.
+    revalidateTag(tag, { expire: 0 })
   }
 
   return Response.json({ revalidated: validTags })

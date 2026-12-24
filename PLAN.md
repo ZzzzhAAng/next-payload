@@ -626,3 +626,17 @@ Tailwind 4 CSS 变量配置直接在 `globals.css` 的 `@theme` 层内声明，�
 - web 最小适配（阶段 2/3 前的过渡）：`lib/i18n.ts` 的 `defaultLocale='zh'` 用于现有路由；新 block 渲染器暂为 null（阶段 3 实现）；`EMPTY_SITE_SETTINGS` 补齐新字段。
 
 遗留：block 专属前端组件、`[locale]` 路由、列表页/详情页、SEO/GEO 输出、preview 支持 posts，均属阶段 2–4。
+
+---
+
+## 十三、阶段 2 实施记录（2026-12-24）
+
+已完成：
+
+- `apps/web/src/lib/api.ts`：新增 `getPost(slug)`、`getPosts({ category?, page?, limit? })`、`getCategories()`、`getNavigation()`、`getDraftPost(slug, cookie)`；全部走 `'use cache'` + `cacheLife('max')` + `cacheTag`，失败时降级为空数据（`EMPTY_POST_LIST` / `EMPTY_NAVIGATION`）。
+- 缓存 Tag 对齐 CMS hooks：`posts`、`post:{slug}`（读）→ 拿回数据后再打 `post:{id}`、`posts:category:{slug}`；`categories`、`navigation`、`site-settings` 沿用。
+- `apps/web/src/lib/i18n.ts`：`locales`、`defaultLocale`、`localeLabels`、`hreflang`、`isLocale`、`otherLocale`、`localePath(locale, path)`（自动加 `/zh` `/en` 前缀，外链/已带前缀不变）、`splitLocalePath(pathname)`。
+- `apps/web/src/app/api/revalidate/route.ts`：`revalidateTag(tag, 'max')` 改为 `revalidateTag(tag, { expire: 0 })`。Next 16 的 `max` 是 stale-while-revalidate（实测发布后第一次刷新还是旧内容），Route Handler 场景下用 `{ expire: 0 }` 才能在下次请求立即读到新数据。
+- 冒烟验证（临时页 + 临时脚本，验证后已删除）：create post/category/navigation → 页面马上看到；delete → 页面马上消失（改动前后对比了 `'max'` 与 `{ expire: 0 }` 的行为差异）。
+
+阶段 2 仅数据层，未新增页面/组件（阶段 3）。
