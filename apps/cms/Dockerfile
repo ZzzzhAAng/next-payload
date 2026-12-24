@@ -1,5 +1,9 @@
 # Build from the repository root:
 #   docker build -f apps/cms/Dockerfile -t next-payload-cms .
+#
+# Migrations are not run automatically. Before starting the container against a
+# fresh database, run `pnpm --filter @repo/cms migrate` with the target
+# DATABASE_URL (see the repository README).
 
 FROM node:26.15.1-alpine AS base
 

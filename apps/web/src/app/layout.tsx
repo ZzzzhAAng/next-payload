@@ -1,4 +1,7 @@
 import { Geist, Geist_Mono } from "next/font/google";
+import Link from "next/link";
+
+import { getSiteSettings } from "@/lib/api";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -11,13 +14,28 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const settings = await getSiteSettings();
+  const siteName = settings.siteName ?? "next-payload";
+
   return (
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="flex min-h-full flex-col bg-zinc-50 text-zinc-900">
+        <header className="border-b border-zinc-200 bg-white">
+          <div className="mx-auto flex w-full max-w-5xl items-center px-6 py-4">
+            <Link
+              href="/"
+              className="text-sm font-semibold tracking-tight text-zinc-900"
+            >
+              {siteName}
+            </Link>
+          </div>
+        </header>
+        <main className="flex-1">{children}</main>
+      </body>
     </html>
   );
 }

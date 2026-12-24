@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: payload
+          POSTGRES_PASSWORD: payload_local_dev
+          POSTGRES_DB: payload
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgres://payload:payload_local_dev@127.0.0.1:5432/payload
+      PAYLOAD_SECRET: ci-payload-secret
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check migrations exist
+        run: |
+          test -d apps/cms/src/migrations
+          test -n "$(ls -A apps/cms/src/migrations)"
+          ls apps/cms/src/migrations
+
+      - name: Apply migrations
+        run: pnpm --filter @repo/cms migrate
+
+      - name: Lint
+        run: pnpm -r --if-present lint
+
+      - name: Typecheck
+        run: pnpm -r --if-present typecheck
+
+      - name: Build
+        run: pnpm -r --filter "./apps/*" build
+
+      - name: Integration tests
+        run: pnpm --filter @repo/cms test:int
+
+      - name: Install Playwright Chromium
+        run: pnpm --filter @repo/cms exec playwright install --with-deps chromium
+
+      - name: E2E tests
+        run: pnpm --filter @repo/cms test:e2e

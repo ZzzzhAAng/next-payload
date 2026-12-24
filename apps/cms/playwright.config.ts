@@ -36,6 +36,8 @@ export default defineConfig({
   webServer: {
     command: 'pnpm dev',
     reuseExistingServer: true,
-    url: 'http://localhost:3000',
+    // The CMS has no public frontend at "/", so probe a route that returns 200.
+    url: 'http://localhost:3000/admin',
+    timeout: 120_000,
   },
 })
