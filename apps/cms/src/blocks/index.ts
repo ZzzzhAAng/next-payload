@@ -4,6 +4,7 @@ import { CtaBannerBlock } from './CtaBannerBlock'
 import { Hero } from './Hero'
 import { MediaBlock } from './MediaBlock'
 import { PostListBlock } from './PostListBlock'
+import { ResearchListBlock } from './ResearchListBlock'
 import { RichTextSection } from './RichTextSection'
 import { StatsBlock } from './StatsBlock'
 import { TestimonialBlock } from './TestimonialBlock'
@@ -19,6 +20,7 @@ export const contentBlocks = [
   MediaBlock,
   VideoBlock,
   CardGridBlock,
+  ResearchListBlock,
   StatsBlock,
   TestimonialBlock,
   CtaBannerBlock,

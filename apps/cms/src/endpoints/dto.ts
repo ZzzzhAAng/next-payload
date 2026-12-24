@@ -3,6 +3,7 @@ import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical
 import type {
   BlockDTO,
   CategoryDTO,
+  CtaLinkDTO,
   MediaDTO,
   MenuItemDTO,
   NavigationDTO,
@@ -25,6 +26,7 @@ import type {
   Page,
   Post,
   PostListBlock,
+  ResearchListBlock,
   RichTextSectionBlock,
   SiteSetting,
   StatsBlock,
@@ -93,11 +95,22 @@ type AnyBlock =
   | MediaBlock
   | VideoBlock
   | CardGridBlock
+  | ResearchListBlock
   | StatsBlock
   | TestimonialBlock
   | CtaBannerBlock
   | ContactFormBlock
   | PostListBlock
+
+const toCtaLinkDTO = (cta: unknown): CtaLinkDTO | null => {
+  const { label, href } = (cta ?? {}) as { label?: string | null; href?: string | null }
+
+  if (!label || !href) {
+    return null
+  }
+
+  return { label, href }
+}
 
 const toBlockDTO = (block: AnyBlock, baseURL?: string): BlockDTO | null => {
   switch (block.blockType) {
@@ -107,6 +120,10 @@ const toBlockDTO = (block: AnyBlock, baseURL?: string): BlockDTO | null => {
         heading: block.heading,
         subheading: block.subheading ?? null,
         image: toMediaDTO(block.image, baseURL),
+        label: block.label ?? null,
+        description: block.description ?? null,
+        primaryCta: toCtaLinkDTO(block.primaryCta),
+        secondaryCta: toCtaLinkDTO(block.secondaryCta),
       }
 
     case 'richTextSection': {
@@ -144,11 +161,33 @@ const toBlockDTO = (block: AnyBlock, baseURL?: string): BlockDTO | null => {
     case 'cardGrid':
       return {
         blockType: 'cardGrid',
+        label: block.label ?? null,
+        heading: block.heading ?? null,
+        description: block.description ?? null,
+        linkLabel: block.link?.label ?? null,
+        linkHref: block.link?.href ?? null,
         cards: (block.cards ?? []).map((card) => ({
           icon: toMediaDTO(card.icon, baseURL),
           title: card.title,
           description: card.description ?? null,
           href: card.href ?? null,
+        })),
+      }
+
+    case 'researchList':
+      return {
+        blockType: 'researchList',
+        label: block.label ?? null,
+        heading: block.heading,
+        description: block.description ?? null,
+        linkLabel: block.link?.label ?? null,
+        linkHref: block.link?.href ?? null,
+        items: (block.items ?? []).map((item) => ({
+          venue: item.venue || null,
+          year: item.year,
+          title: item.title,
+          image: toMediaDTO(item.image, baseURL),
+          href: item.href ?? null,
         })),
       }
 
@@ -296,6 +335,7 @@ export const toSiteSettingsDTO = (settings: SiteSetting): SiteSettingsDTO => ({
     twitter: settings.socialLinks?.twitter ?? null,
     linkedin: settings.socialLinks?.linkedin ?? null,
     github: settings.socialLinks?.github ?? null,
+    huggingface: settings.socialLinks?.huggingface ?? null,
   },
   footerCopyright: {
     zh: settings.footerCopyright_zh ?? null,

@@ -3,6 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 
 import { localePath } from '@/lib/i18n'
+import { uiStrings } from '@/lib/ui'
 
 export function CardGridBlock({
   block,
@@ -11,9 +12,35 @@ export function CardGridBlock({
   block: CardGridBlockDTO
   locale: Locale
 }) {
+  const ui = uiStrings(locale)
+
   return (
-    <section className="mx-auto max-w-6xl px-6 py-12">
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <section className="mx-auto max-w-6xl px-6 py-16">
+      <div className="max-w-2xl">
+        {block.label ? (
+          <p className="text-sm font-semibold tracking-[0.18em] text-accent-strong">
+            {block.label}
+          </p>
+        ) : null}
+        {block.heading ? (
+          <h2 className="mt-3 font-heading text-4xl font-bold text-heading sm:text-5xl">
+            {block.heading}
+          </h2>
+        ) : null}
+        {block.description ? (
+          <p className="mt-4 text-lg leading-8 text-muted">{block.description}</p>
+        ) : null}
+        {block.linkLabel && block.linkHref ? (
+          <Link
+            href={localePath(locale, block.linkHref)}
+            className="mt-4 inline-block text-sm font-medium text-accent hover:underline"
+          >
+            {block.linkLabel}
+          </Link>
+        ) : null}
+      </div>
+
+      <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {block.cards.map((card, index) => {
           const body = (
             <>
@@ -21,16 +48,21 @@ export function CardGridBlock({
                 <Image
                   src={card.icon.url}
                   alt={card.icon.alt}
-                  width={card.icon.width ?? 64}
-                  height={card.icon.height ?? 64}
-                  className="h-14 w-14 rounded-xl object-cover"
+                  width={card.icon.width ?? 240}
+                  height={card.icon.height ?? 240}
+                  className="mx-auto h-40 w-40 object-contain"
                 />
               ) : null}
-              <h3 className="mt-4 font-heading text-lg font-semibold text-heading">
+              <h3 className="mt-4 text-center font-heading text-lg font-semibold text-heading">
                 {card.title}
               </h3>
               {card.description ? (
                 <p className="mt-2 text-sm leading-6 text-muted">{card.description}</p>
+              ) : null}
+              {card.href ? (
+                <span className="mt-4 block text-center text-sm font-medium text-accent">
+                  {ui.learnMore} →
+                </span>
               ) : null}
             </>
           )

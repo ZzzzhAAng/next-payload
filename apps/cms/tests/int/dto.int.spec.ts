@@ -102,12 +102,20 @@ describe('DTO mapping', () => {
       heading: 'Hello DTO',
       subheading: 'Subtitle',
       image: null,
+      label: null,
+      description: null,
+      primaryCta: null,
+      secondaryCta: null,
     })
     expect(dto.content.en[0]).toEqual({
       blockType: 'hero',
       heading: 'Hello DTO (EN)',
       subheading: null,
       image: null,
+      label: null,
+      description: null,
+      primaryCta: null,
+      secondaryCta: null,
     })
 
     const richTextBlock = dto.content.zh[1]
@@ -241,6 +249,7 @@ describe('DTO mapping', () => {
         twitter: 'https://twitter.com/example',
         linkedin: null,
         github: null,
+        huggingface: null,
       },
       footerCopyright: { zh: null, en: null },
     })

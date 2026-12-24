@@ -93,6 +93,15 @@ export function Header({
             <LanguageSwitcher locale={locale} />
           </Suspense>
 
+          {settings.email ? (
+            <a
+              href={`mailto:${settings.email}`}
+              className="hidden rounded-pill bg-gradient-to-r from-[#6e5bff] to-[#5d8aff] px-6 py-2.5 text-sm font-medium text-white sm:inline-block"
+            >
+              {ui.contact}
+            </a>
+          ) : null}
+
           <details className="relative md:hidden">
             <summary className="cursor-pointer list-none rounded-full border border-border px-4 py-1.5 text-sm text-muted">
               {ui.menu}

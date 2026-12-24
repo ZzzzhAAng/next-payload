@@ -78,6 +78,7 @@ export const SiteSettings: GlobalConfig = {
         { name: 'twitter', type: 'text' },
         { name: 'linkedin', type: 'text' },
         { name: 'github', type: 'text' },
+        { name: 'huggingface', type: 'text' },
       ],
     },
     {

@@ -83,6 +83,9 @@ export async function GET() {
   if (settings.socialLinks.github) {
     lines.push(`- GitHub: ${settings.socialLinks.github}`)
   }
+  if (settings.socialLinks.huggingface) {
+    lines.push(`- Hugging Face: ${settings.socialLinks.huggingface}`)
+  }
 
   return new Response(`${lines.join('\n')}\n`, {
     headers: { 'Content-Type': 'text/plain; charset=utf-8' },

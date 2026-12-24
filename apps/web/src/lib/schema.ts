@@ -25,6 +25,7 @@ export const organizationJsonLd = (
     settings.socialLinks.twitter,
     settings.socialLinks.linkedin,
     settings.socialLinks.github,
+    settings.socialLinks.huggingface,
   ].filter((value): value is string => Boolean(value)),
 })
 

@@ -6,6 +6,7 @@ import { CtaBannerBlock } from './CtaBannerBlock'
 import { HeroBlock } from './HeroBlock'
 import { MediaBlock } from './MediaBlock'
 import { PostListBlock } from './PostListBlock'
+import { ResearchListBlock } from './ResearchListBlock'
 import { RichTextSectionBlock } from './RichTextSectionBlock'
 import { StatsBlock } from './StatsBlock'
 import { TestimonialBlock } from './TestimonialBlock'
@@ -14,7 +15,7 @@ import { VideoBlock } from './VideoBlock'
 export function BlockRenderer({ block, locale }: { block: BlockDTO; locale: Locale }) {
   switch (block.blockType) {
     case 'hero':
-      return <HeroBlock block={block} />
+      return <HeroBlock block={block} locale={locale} />
     case 'richTextSection':
       return <RichTextSectionBlock block={block} />
     case 'mediaBlock':
@@ -23,6 +24,8 @@ export function BlockRenderer({ block, locale }: { block: BlockDTO; locale: Loca
       return <VideoBlock block={block} />
     case 'cardGrid':
       return <CardGridBlock block={block} locale={locale} />
+    case 'researchList':
+      return <ResearchListBlock block={block} locale={locale} />
     case 'stats':
       return <StatsBlock block={block} />
     case 'testimonial':

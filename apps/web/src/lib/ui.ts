@@ -3,6 +3,8 @@ import type { Locale } from '@repo/types'
 /** UI chrome strings that are not stored in the CMS. */
 export type UiStrings = {
   readMore: string
+  learnMore: string
+  contact: string
   noPosts: string
   previousPage: string
   nextPage: string
@@ -23,6 +25,8 @@ export type UiStrings = {
 
 const zh: UiStrings = {
   readMore: '阅读全文',
+  learnMore: '了解更多',
+  contact: '联系我们',
   noPosts: '暂无内容',
   previousPage: '上一页',
   nextPage: '下一页',
@@ -43,6 +47,8 @@ const zh: UiStrings = {
 
 const en: UiStrings = {
   readMore: 'Read more',
+  learnMore: 'Learn more',
+  contact: 'Contact us',
   noPosts: 'Nothing here yet',
   previousPage: 'Previous',
   nextPage: 'Next',

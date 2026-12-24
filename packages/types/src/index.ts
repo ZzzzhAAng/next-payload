@@ -45,11 +45,22 @@ export type SeoDTO = {
 
 export type LocalizedSeo = Record<Locale, SeoDTO>
 
+export type CtaLinkDTO = {
+  label: string
+  href: string
+}
+
 export type HeroBlockDTO = {
   blockType: 'hero'
   heading: string
   subheading: string | null
   image: MediaDTO | null
+  /** Small eyebrow label above the heading, e.g. "空间智能引擎". */
+  label: string | null
+  /** Longer paragraph shown with the hero. */
+  description: string | null
+  primaryCta: CtaLinkDTO | null
+  secondaryCta: CtaLinkDTO | null
 }
 
 export type RichTextSectionBlockDTO = {
@@ -82,7 +93,30 @@ export type CardGridCardDTO = {
 
 export type CardGridBlockDTO = {
   blockType: 'cardGrid'
+  label: string | null
+  heading: string | null
+  description: string | null
+  linkLabel: string | null
+  linkHref: string | null
   cards: CardGridCardDTO[]
+}
+
+export type ResearchItemDTO = {
+  venue: string | null
+  year: string
+  title: string
+  image: MediaDTO | null
+  href: string | null
+}
+
+export type ResearchListBlockDTO = {
+  blockType: 'researchList'
+  label: string | null
+  heading: string
+  description: string | null
+  linkLabel: string | null
+  linkHref: string | null
+  items: ResearchItemDTO[]
 }
 
 export type StatsItemDTO = {
@@ -134,6 +168,7 @@ export type BlockDTO =
   | MediaBlockDTO
   | VideoBlockDTO
   | CardGridBlockDTO
+  | ResearchListBlockDTO
   | StatsBlockDTO
   | TestimonialBlockDTO
   | CtaBannerBlockDTO
@@ -209,6 +244,7 @@ export type SocialLinksDTO = {
   twitter: string | null
   linkedin: string | null
   github: string | null
+  huggingface: string | null
 }
 
 export type SiteSettingsDTO = {

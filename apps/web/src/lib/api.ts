@@ -30,7 +30,7 @@ const EMPTY_SITE_SETTINGS: SiteSettingsDTO = {
   logoUrl: null,
   email: null,
   phone: null,
-  socialLinks: { twitter: null, linkedin: null, github: null },
+  socialLinks: { twitter: null, linkedin: null, github: null, huggingface: null },
   footerCopyright: { zh: null, en: null },
 }
 

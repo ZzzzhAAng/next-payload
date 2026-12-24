@@ -8,7 +8,7 @@ export const defaultLocale: Locale = 'zh'
 /** Label shown in the language switcher. */
 export const localeLabels: Record<Locale, string> = {
   zh: '中文',
-  en: 'English',
+  en: 'EN',
 }
 
 /** Value used for `<html lang>` and hreflang alternates. */
@@ -27,7 +27,8 @@ export const otherLocale = (locale: Locale): Locale => (locale === 'zh' ? 'en' :
  * External URLs, hash links and already-prefixed paths are returned unchanged.
  */
 export const localePath = (locale: Locale, path: string): string => {
-  if (/^(?:[a-z]+:)?\/\//i.test(path) || path.startsWith('#')) {
+  // Leave external, protocol-relative, hash and scheme links (mailto:, tel:) untouched.
+  if (/^[a-z][a-z0-9+.-]*:/i.test(path) || path.startsWith('//') || path.startsWith('#')) {
     return path
   }
 

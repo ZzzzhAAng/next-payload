@@ -72,16 +72,26 @@ const SITE_SETTINGS_KEYS = [
   'socialLinks',
   'footerCopyright',
 ] as const
-const SOCIAL_LINKS_KEYS = ['twitter', 'linkedin', 'github'] as const
+const SOCIAL_LINKS_KEYS = ['twitter', 'linkedin', 'github', 'huggingface'] as const
 const SITEMAP_DATA_KEYS = ['pages', 'posts'] as const
 const SITEMAP_ENTRY_KEYS = ['slug', 'updatedAt', 'noindex'] as const
 const SITEMAP_POST_ENTRY_KEYS = [...SITEMAP_ENTRY_KEYS, 'category'] as const
 const NOINDEX_KEYS = ['zh', 'en'] as const
 
 const BLOCK_KEYS = {
-  hero: ['blockType', 'heading', 'subheading', 'image'],
+  hero: [
+    'blockType',
+    'heading',
+    'subheading',
+    'image',
+    'label',
+    'description',
+    'primaryCta',
+    'secondaryCta',
+  ],
   video: ['blockType', 'mode', 'src', 'poster', 'caption'],
-  cardGrid: ['blockType', 'cards'],
+  cardGrid: ['blockType', 'label', 'heading', 'description', 'linkLabel', 'linkHref', 'cards'],
+  researchList: ['blockType', 'label', 'heading', 'description', 'linkLabel', 'linkHref', 'items'],
   stats: ['blockType', 'items'],
   testimonial: ['blockType', 'quote', 'author', 'affiliation', 'avatar'],
   ctaBanner: [
@@ -142,7 +152,17 @@ describe('DTO endpoint contract', () => {
         content_zh: [
           { blockType: 'hero', heading: 'Hero', subheading: 'Sub' },
           { blockType: 'video', mode: 'embed', embedUrl: 'https://example.com/v', caption: 'cap' },
-          { blockType: 'cardGrid', cards: [{ title: 'Card', description: 'Desc', href: '/x' }] },
+          {
+            blockType: 'cardGrid',
+            label: 'Label',
+            heading: 'Heading',
+            cards: [{ title: 'Card', description: 'Desc', href: '/x' }],
+          },
+          {
+            blockType: 'researchList',
+            heading: 'Research',
+            items: [{ venue: 'NeurIPS', year: '2025', title: 'Paper' }],
+          },
           { blockType: 'stats', items: [{ value: '1', label: 'One' }] },
           { blockType: 'testimonial', quote: 'Q', author: 'A', affiliation: 'Org' },
           {
@@ -237,6 +257,9 @@ describe('DTO endpoint contract', () => {
 
     const video = blocks.get('video') as { src: string }
     expect(video.src).toBe('https://example.com/v')
+
+    const research = blocks.get('researchList') as { items: unknown[] }
+    expectKeys(research.items[0], ['venue', 'year', 'title', 'image', 'href'], 'ResearchItemDTO')
 
     const postList = blocks.get('postList') as { category: string }
     expect(postList.category).toBe(categorySlug)

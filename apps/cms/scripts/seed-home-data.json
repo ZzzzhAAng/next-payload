@@ -1,0 +1,251 @@
+{
+  "settings": {
+    "siteName_zh": "SpatialVerse",
+    "siteName_en": "SpatialVerse",
+    "siteDescription_zh": "SpatialVerse 是群核科技专为空间智能与物理 AI 打造的物理数据引擎。",
+    "siteDescription_en": "SpatialVerse is the physical data engine built for spatial intelligence and physical AI.",
+    "logoUrl": "https://qhstaticssl.kujiale.com/image/png/1786527580025/004535DA9DFEDBC589779FAE5E2A0983.png",
+    "email": "contact@spatial-verse.com",
+    "socialLinks": {
+      "linkedin": "https://www.linkedin.com/company/spatial-verse",
+      "huggingface": "https://huggingface.co/spatialverse"
+    },
+    "footerCopyright_zh": "© 群核科技 · 浙ICP备12022366号",
+    "footerCopyright_en": "© Manycore · 浙ICP备12022366号"
+  },
+  "navigation": [
+    {
+      "label_zh": "解决方案",
+      "label_en": "Solutions",
+      "href": "/coohomcloud/Solutions/AIGC"
+    },
+    {
+      "label_zh": "示例数据集",
+      "label_en": "Datasets",
+      "href": "/coohomcloud/CoreCompetency/Data"
+    },
+    {
+      "label_zh": "研究与洞察",
+      "label_en": "Research",
+      "href": "/coohomcloud/CoreCompetency/Paper"
+    },
+    {
+      "label_zh": "关于我们",
+      "label_en": "About",
+      "href": "/coohomcloud/About"
+    }
+  ],
+  "hero": {
+    "label": "空间智能引擎",
+    "heading": "SpatialVerse",
+    "subheading": "SpatialVerse 是群核科技专为空间智能与物理 AI 打造的物理数据引擎。",
+    "description": "SpatialVerse 是群核科技专为空间智能与物理 AI 打造的物理数据引擎，赋能具身智能、多模态空间大模型、世界模型、AIGC 等各类智能体实现物理层面的高阶智能进化。",
+    "image": "https://qhstaticssl.kujiale.com/image/png/1786339002731/49BFCE23887B7DA364CE57149A2EB9F7.png",
+    "primaryCta": {
+      "label": "了解更多",
+      "href": "/coohomcloud/Solutions/AIGC"
+    },
+    "secondaryCta": {
+      "label": "下载示例数据集",
+      "href": "/coohomcloud/CoreCompetency/Data"
+    }
+  },
+  "stats": [
+    {
+      "value": "480M+",
+      "label": "3D资产"
+    },
+    {
+      "value": "500M+",
+      "label": "3D场景"
+    },
+    {
+      "value": "300K+",
+      "label": "日均 2D 渲染量"
+    },
+    {
+      "value": "10K+",
+      "label": "客户与用户数"
+    }
+  ],
+  "solutions": {
+    "label": "解决方案",
+    "heading": "解决方案",
+    "description": "将鼠标悬停在图块上，探索 SpatialVerse 的核心解决方案领域。",
+    "linkLabel": "查看我们的解决方案",
+    "linkHref": "/coohomcloud/Solutions/AIGC",
+    "cards": [
+      {
+        "title": "世界重建",
+        "description": "还原真实三维空间与独立目标物体，输出多种结构化三维格式包括3D高斯、OpenUSD、GLB等",
+        "image": "https://qhstaticssl.kujiale.com/image/png/1785484518431/FE2085E854E358B01EB69EE7A2320F34.png",
+        "href": "/coohomcloud/Solutions/AIGC"
+      },
+      {
+        "title": "SimReady资产",
+        "description": "支持海量高精度OpenUSD与其他格式的SimReady场景与资产的交付，全线兼容NVIDIA IsaacSim、MuJoCo、Motphys等物理仿真引擎",
+        "image": "https://qhstaticssl.kujiale.com/image/png/1785484599477/D6D2C2385E42915364D735CDB4824DFA.png",
+        "href": "/coohomcloud/Solutions/AIGC"
+      },
+      {
+        "title": "2D合成图像",
+        "description": "依托群核科技自研渲染引擎与海量三维空间，可渲染单日30万组2D合成数据集，涵盖RGB、语义、深度、点云、法向等多种标注类型",
+        "image": "https://qhstaticssl.kujiale.com/image/png/1785484563207/CBC81D2EAA1DD3ABD8681AC1BD08978F.png",
+        "href": "/coohomcloud/Solutions/AIGC"
+      },
+      {
+        "title": "数据采集",
+        "description": "针对具身智能与其他物理AI大模型的训练诉求，提供仿真环境下的数据采集服务",
+        "image": "https://qhstaticssl.kujiale.com/image/png/1785484574983/36E1DD139C2B5157D191EC58B3B5B582.png",
+        "href": "/coohomcloud/Solutions/AIGC"
+      },
+      {
+        "title": "模型测评",
+        "description": "为包括具身、空间模型在内的模型训练测评提供有效三维场景与资产支持",
+        "image": "https://qhstaticssl.kujiale.com/image/png/1785484588761/DD9ED1854CF38CF684F23E0B21DC94DF.png",
+        "href": "/coohomcloud/Solutions/AIGC"
+      }
+    ]
+  },
+  "research": {
+    "label": "研究",
+    "heading": "研究与洞察",
+    "description": "了解 SpatialVerse 学术研究与开源领域的重要里程碑。",
+    "linkLabel": "了解更多",
+    "linkHref": "/coohomcloud/CoreCompetency/Paper",
+    "items": [
+      {
+        "venue": "NeurIPS",
+        "year": "2025",
+        "title": "SpatialLM: A 3D large language model designed to process 3D point cloud data and generate structured 3D scene understanding outputs",
+        "image": "https://qhstaticssl.kujiale.com/image/png/1785485718045/DEE20C857F4C07CB970B0BB9FAF15B15.png",
+        "href": "/coohomcloud/CoreCompetency/Paper"
+      },
+      {
+        "venue": "ACM",
+        "year": "2023",
+        "title": "Data-driven Digital Lighting Design for Residential Indoor Spaces",
+        "image": "https://qhstaticssl.kujiale.com/image/png/1785485703547/2220B11F433C3EFE6D1E88BC0A757365.png",
+        "href": "/coohomcloud/CoreCompetency/Paper"
+      },
+      {
+        "venue": "ECCV",
+        "year": "2020",
+        "title": "Structured3D: A Large Photo-realistic Dataset for Structured 3D Modeling",
+        "image": "https://qhstaticssl.kujiale.com/image/png/1785485692449/B6736CA9262369AC96E402FE9F4F6D71.png",
+        "href": "/coohomcloud/CoreCompetency/Paper"
+      },
+      {
+        "venue": "BMVC",
+        "year": "2018",
+        "title": "InteriorNet: Mega-scale Multi-sensor Photo-realistic Indoor Scenes Dataset",
+        "image": "https://qhstaticssl.kujiale.com/image/png/1785485676403/E6C4030E1618174AEF4A330B3A83446E.png",
+        "href": "/coohomcloud/CoreCompetency/Paper"
+      },
+      {
+        "venue": "ECCV",
+        "year": "2026",
+        "title": "Syn-GRPO: Self-Evolving Data Synthesis for MLLM Perception Reasoning",
+        "image": "https://qhstaticssl.kujiale.com/image/png/1785485801542/70F28433CDBB8EEFD98E65179FCA38C1.png",
+        "href": "/coohomcloud/CoreCompetency/Paper"
+      },
+      {
+        "venue": "ECCV",
+        "year": "2026",
+        "title": "SPEAR: A Simulator for Photorealistic Embodied AI Research",
+        "image": "https://qhstaticssl.kujiale.com/image/png/1785485786129/F18367DB57E6226091C84809703BE243.png",
+        "href": "/coohomcloud/CoreCompetency/Paper"
+      },
+      {
+        "venue": "CVPR",
+        "year": "2026",
+        "title": "SpatiaLQA: A Benchmark for Evaluating Spatial Logical Reasoning in Vision-Language Models",
+        "image": "https://qhstaticssl.kujiale.com/image/png/1785485774347/8167795FAC043379945717B5BC4EE409.png",
+        "href": "/coohomcloud/CoreCompetency/Paper"
+      },
+      {
+        "venue": "CVPR",
+        "year": "2026",
+        "title": "Arcadia: Toward a Full-Lifecycle Framework for Embodied Lifelong Learning",
+        "image": "https://qhstaticssl.kujiale.com/image/png/1785485753341/3DBF0A749881CA68B26B998C303BD38B.png",
+        "href": "/coohomcloud/CoreCompetency/Paper"
+      },
+      {
+        "venue": "ICLR",
+        "year": "2026",
+        "title": "SAGE 3D: Towards Physically Executable 3D Gaussian for Embodied Navigation",
+        "image": "https://qhstaticssl.kujiale.com/image/png/1785485741881/923BDCC855AC31BA631523298EA694E3.png",
+        "href": "/coohomcloud/CoreCompetency/Paper"
+      },
+      {
+        "venue": "",
+        "year": "2025",
+        "title": "InteriorGS: 3D Gaussian Splatting Dataset of Semantically Labeled Indoor Scenes",
+        "image": "https://qhstaticssl.kujiale.com/image/png/1785485729163/6CD3474BAD8373F09339CAC882A09DC4.png",
+        "href": "/coohomcloud/CoreCompetency/Paper"
+      }
+    ]
+  },
+  "cta": {
+    "heading": "与我们合作，探索空间智能",
+    "subheading": "有任何疑问、合作意向，或希望了解更多信息？期待与您的交流。",
+    "buttonLabel": "联系我们",
+    "buttonHref": "mailto:contact@spatial-verse.com",
+    "backgroundImage": "https://qhstaticssl.kujiale.com/image/png/1786530076215/E741A44CE7AE16F361A2E9791851C4EB.png"
+  },
+  "categories": [
+    {
+      "slug": "news",
+      "name_zh": "新闻发布",
+      "name_en": "News"
+    },
+    {
+      "slug": "insights",
+      "name_zh": "行业资讯",
+      "name_en": "Insights"
+    },
+    {
+      "slug": "updates",
+      "name_zh": "最新动态",
+      "name_en": "Updates"
+    }
+  ],
+  "secondaryPages": [
+    {
+      "slug": "coohomcloud/Solutions/AIGC",
+      "title_zh": "解决方案",
+      "title_en": "Solutions",
+      "heading_zh": "解决方案",
+      "heading_en": "Solutions",
+      "subtitle_zh": "向下滚动探索我们的解决方案。",
+      "subtitle_en": "Scroll down to explore our solutions."
+    },
+    {
+      "slug": "coohomcloud/CoreCompetency/Data",
+      "title_zh": "示例数据集",
+      "title_en": "Datasets",
+      "heading_zh": "浏览示例数据",
+      "heading_en": "Browse sample datasets",
+      "subtitle_zh": "可选择多个数据集一次性下载。",
+      "subtitle_en": "Choose multiple datasets and download them together."
+    },
+    {
+      "slug": "coohomcloud/CoreCompetency/Paper",
+      "title_zh": "研究与洞察",
+      "title_en": "Research",
+      "heading_zh": "研究与洞察",
+      "heading_en": "Research & Insights",
+      "subtitle_zh": "SpatialVerse 的学术研究与开源项目一览。",
+      "subtitle_en": "An overview of SpatialVerse research and open-source projects."
+    },
+    {
+      "slug": "coohomcloud/About",
+      "title_zh": "关于我们",
+      "title_en": "About",
+      "heading_zh": "关于我们",
+      "heading_en": "About us",
+      "subtitle_zh": "SpatialVerse 是群核科技专为空间智能与物理AI打造的物理数据引擎。",
+      "subtitle_en": "SpatialVerse is the physical data engine built for spatial intelligence and physical AI."
+    }
+  ]
+}

@@ -726,3 +726,52 @@ Tailwind 4 CSS 变量配置直接在 `globals.css` 的 `@theme` 层内声明，�
 
 - README「内容 DTO API」章节更新为当前 7 个端点、路由约定、SEO/GEO 与测试说明。
 - 未覆盖：CMS 不可达时 web 的降级（`api.ts` 已有 try/catch → 空数据）没有 e2e（需要停掉 CMS 才能模拟）；缺图片/缺字段由「无 coverImage 的文章可正常渲染」间接覆盖。
+
+---
+
+## 十七、阶段 6 实施记录 — 按线上新版重做首页（2026-12-24）
+
+### 背景 / 为什么重做
+
+阶段 1–5 依据的是用户给的 `SpatialVerse 群核空间智能平台.html`（旧版：COOHOM CLOUD、「AI数据解决方案先行者」）。线上站已改版为「空间智能引擎 / SpatialVerse / 物理数据引擎」。
+线上页面是 JS 渲染的：curl / web_fetch / 另存 HTML 拿到的 SSR 源都是旧内容；只有真实浏览器执行后才是新版。
+→ 用 Playwright Chromium 在 1440×1000 视口下抓取（`/tmp/sv-live/`：home.html、home-text.txt、滚动分屏截图、computed style、资源 URL），并抓了 4 个导航目标页（Solutions/AIGC、CoreCompetency/Data、CoreCompetency/Paper、About）。
+
+### 新版内容（全部来自抓取）
+
+- header：logo（CDN png）、导航 解决方案 / 示例数据集 / 研究与洞察 / 关于我们、中文/EN、联系我们按钮；footer 四列 + LinkedIn / Hugging Face + contact@spatial-verse.com + © 群核科技 · 浙ICP备12022366号。
+- hero：label「空间智能引擎」、h1「SpatialVerse」、subheading、长 description、两个 CTA（了解更多 / 下载示例数据集）、hero 视觉图。
+- stats：480M+ 3D资产 / 500M+ 3D场景 / 300K+ 日均 2D 渲染量 / 10K+ 客户与用户数。
+- 解决方案：label/heading/描述/查看我们的解决方案 + 5 个 tile（世界重建、SimReady资产、2D合成图像、数据采集、模型测评，含图标与描述）。
+- 研究与洞察：label「研究」、描述、10 条论文（年份+venue、标题、配图）。
+- CTA：「与我们合作，探索空间智能」+ 描述 + 联系我们（mailto）+ 背景图。
+
+### 契约 / 模型变更（结构，不塞内容）
+
+- `HeroBlockDTO` 增加 `label`、`description`、`primaryCta`/`secondaryCta`（新 `CtaLinkDTO`）；对应 CMS `Hero` 加同名字段（CTA 是 group）。
+- `CardGridBlockDTO` 增加 `label`、`heading`、`description`、`linkLabel`、`linkHref`；CMS `CardGridBlock` 加字段（`link` group）。
+- 新增 `ResearchItemDTO`（`venue` 可空——线上「InteriorGS」条目只有年份）+ `ResearchListBlockDTO`，`BlockDTO` 并集加入；新增 CMS `ResearchListBlock`，注册进 `contentBlocks`；`dto.ts` 增加映射。
+- `SocialLinksDTO` 增加 `huggingface`；`SiteSettings` 加对应字段；llms.txt / schema sameAs / footer 同步。
+- 新 migration `20261224_100856_stage6_new_home_blocks`，已在空库验证（74 tables）。
+- 测试同步：hero/cardGrid block 的 key 断言、socialLinks key、researchList 及 research item key 断言和 fixture。
+
+### 前端
+
+- `HeroBlock` 重写为新版布局（label / 大标题 / subheading / description / 两个 CTA / 右侧 hero 图，渐变圆角卡片）；需要 `locale`，`Blocks` 传入。
+- `CardGridBlock` 增加区块头（label/heading/description/链接），卡片改为大图标 + 标题 + 说明 + 了解更多。
+- 新增 `ResearchListBlock`（横向滚动论文卡：年份 venue 徽标、图、标题）。
+- Header 增加「联系我们」CTA（`mailto:` settings.email）；Footer 改为导航列 + 联系列；localeLabels 英文缩写 EN；`localePath` 对 `mailto:` 等 scheme 链接不再加 locale 前缀。
+
+### Seed 数据（内容和代码分离）
+
+- `apps/cms/scripts/seed-home-data.json`：抓取内容快照（纯数据）。
+- `apps/cms/scripts/seed-home.ts`：读快照 → 下载图片进 Media（按文件名幂等）→ 重建 home page 的 5 个 block（中英）→ 创建 4 个导航目标页 → 三个信息发布栏目 → navigation → site settings。`pnpm --filter @repo/cms seed:home`。
+- 已实际 seed 开发库（media 15 张、home、4 个目标页、3 栏目、navigation、site settings）。
+- 注意：`/zh`、`/en` 首页现在有内容；`/zh/news|insights|updates` 有栏目空态。
+
+### 验证
+
+- `/zh`、`/en`、4 个导航目标页、3 个栏目页全部 200；EN 首页有英文 hero。
+- 1440 宽全页截图对比：新版结构与文案一致（hero / stats 带 / 解决方案 tiles / 研究与洞察滚动卡 / CTA / 页脚）。
+- `pnpm typecheck`、`lint`、CMS int 30、e2e 9、`next build` 全过（e2e 因共享数据库把 workers 固定为 1，消除 admin 列表 e2e 的并发 flake）。
+- 未做：原站的滚动驱动 hero 3D 动效、orbit 磁贴动画、新闻轮播（线上当时为空）——目前是静态等效布局。

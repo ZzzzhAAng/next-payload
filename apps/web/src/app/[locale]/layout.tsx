@@ -73,7 +73,7 @@ export default async function LocaleLayout({
       <body className="flex min-h-full flex-col bg-background text-foreground">
         <Header locale={locale} navigation={navigation} settings={settings} />
         <main className="flex-1">{children}</main>
-        <Footer locale={locale} settings={settings} />
+        <Footer locale={locale} settings={settings} navigation={navigation} />
       </body>
     </html>
   )

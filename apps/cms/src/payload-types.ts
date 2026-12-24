@@ -190,6 +190,7 @@ export interface Page {
         | MediaBlock
         | VideoBlock
         | CardGridBlock
+        | ResearchListBlock
         | StatsBlock
         | TestimonialBlock
         | CtaBannerBlock
@@ -204,6 +205,7 @@ export interface Page {
         | MediaBlock
         | VideoBlock
         | CardGridBlock
+        | ResearchListBlock
         | StatsBlock
         | TestimonialBlock
         | CtaBannerBlock
@@ -264,9 +266,25 @@ export interface Page {
  * via the `definition` "HeroBlock".
  */
 export interface HeroBlock {
+  /**
+   * 标题上方的小标签，如「空间智能引擎」。
+   */
+  label?: string | null;
   heading: string;
   subheading?: string | null;
+  /**
+   * Hero 内的较长说明文字（可选）。
+   */
+  description?: string | null;
   image?: (number | null) | Media;
+  primaryCta?: {
+    label?: string | null;
+    href?: string | null;
+  };
+  secondaryCta?: {
+    label?: string | null;
+    href?: string | null;
+  };
   id?: string | null;
   blockName?: string | null;
   blockType: 'hero';
@@ -325,6 +343,16 @@ export interface VideoBlock {
  * via the `definition` "CardGridBlock".
  */
 export interface CardGridBlock {
+  /**
+   * 标题上方的小标签，如「解决方案」。
+   */
+  label?: string | null;
+  heading?: string | null;
+  description?: string | null;
+  link?: {
+    label?: string | null;
+    href?: string | null;
+  };
   cards?:
     | {
         icon?: (number | null) | Media;
@@ -337,6 +365,35 @@ export interface CardGridBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'cardGrid';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ResearchListBlock".
+ */
+export interface ResearchListBlock {
+  /**
+   * 标题上方的小标签，如「研究」。
+   */
+  label?: string | null;
+  heading: string;
+  description?: string | null;
+  link?: {
+    label?: string | null;
+    href?: string | null;
+  };
+  items?:
+    | {
+        venue?: string | null;
+        year: string;
+        title: string;
+        image?: (number | null) | Media;
+        href?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'researchList';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -453,6 +510,7 @@ export interface Post {
         | MediaBlock
         | VideoBlock
         | CardGridBlock
+        | ResearchListBlock
         | StatsBlock
         | TestimonialBlock
         | CtaBannerBlock
@@ -467,6 +525,7 @@ export interface Post {
         | MediaBlock
         | VideoBlock
         | CardGridBlock
+        | ResearchListBlock
         | StatsBlock
         | TestimonialBlock
         | CtaBannerBlock
@@ -665,6 +724,7 @@ export interface PagesSelect<T extends boolean = true> {
         mediaBlock?: T | MediaBlockSelect<T>;
         video?: T | VideoBlockSelect<T>;
         cardGrid?: T | CardGridBlockSelect<T>;
+        researchList?: T | ResearchListBlockSelect<T>;
         stats?: T | StatsBlockSelect<T>;
         testimonial?: T | TestimonialBlockSelect<T>;
         ctaBanner?: T | CtaBannerBlockSelect<T>;
@@ -679,6 +739,7 @@ export interface PagesSelect<T extends boolean = true> {
         mediaBlock?: T | MediaBlockSelect<T>;
         video?: T | VideoBlockSelect<T>;
         cardGrid?: T | CardGridBlockSelect<T>;
+        researchList?: T | ResearchListBlockSelect<T>;
         stats?: T | StatsBlockSelect<T>;
         testimonial?: T | TestimonialBlockSelect<T>;
         ctaBanner?: T | CtaBannerBlockSelect<T>;
@@ -712,9 +773,23 @@ export interface PagesSelect<T extends boolean = true> {
  * via the `definition` "HeroBlock_select".
  */
 export interface HeroBlockSelect<T extends boolean = true> {
+  label?: T;
   heading?: T;
   subheading?: T;
+  description?: T;
   image?: T;
+  primaryCta?:
+    | T
+    | {
+        label?: T;
+        href?: T;
+      };
+  secondaryCta?:
+    | T
+    | {
+        label?: T;
+        href?: T;
+      };
   id?: T;
   blockName?: T;
 }
@@ -755,12 +830,48 @@ export interface VideoBlockSelect<T extends boolean = true> {
  * via the `definition` "CardGridBlock_select".
  */
 export interface CardGridBlockSelect<T extends boolean = true> {
+  label?: T;
+  heading?: T;
+  description?: T;
+  link?:
+    | T
+    | {
+        label?: T;
+        href?: T;
+      };
   cards?:
     | T
     | {
         icon?: T;
         title?: T;
         description?: T;
+        href?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ResearchListBlock_select".
+ */
+export interface ResearchListBlockSelect<T extends boolean = true> {
+  label?: T;
+  heading?: T;
+  description?: T;
+  link?:
+    | T
+    | {
+        label?: T;
+        href?: T;
+      };
+  items?:
+    | T
+    | {
+        venue?: T;
+        year?: T;
+        title?: T;
+        image?: T;
         href?: T;
         id?: T;
       };
@@ -850,6 +961,7 @@ export interface PostsSelect<T extends boolean = true> {
         mediaBlock?: T | MediaBlockSelect<T>;
         video?: T | VideoBlockSelect<T>;
         cardGrid?: T | CardGridBlockSelect<T>;
+        researchList?: T | ResearchListBlockSelect<T>;
         stats?: T | StatsBlockSelect<T>;
         testimonial?: T | TestimonialBlockSelect<T>;
         ctaBanner?: T | CtaBannerBlockSelect<T>;
@@ -864,6 +976,7 @@ export interface PostsSelect<T extends boolean = true> {
         mediaBlock?: T | MediaBlockSelect<T>;
         video?: T | VideoBlockSelect<T>;
         cardGrid?: T | CardGridBlockSelect<T>;
+        researchList?: T | ResearchListBlockSelect<T>;
         stats?: T | StatsBlockSelect<T>;
         testimonial?: T | TestimonialBlockSelect<T>;
         ctaBanner?: T | CtaBannerBlockSelect<T>;
@@ -965,6 +1078,7 @@ export interface SiteSetting {
     twitter?: string | null;
     linkedin?: string | null;
     github?: string | null;
+    huggingface?: string | null;
   };
   footerCopyright_zh?: string | null;
   footerCopyright_en?: string | null;
@@ -1022,6 +1136,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         twitter?: T;
         linkedin?: T;
         github?: T;
+        huggingface?: T;
       };
   footerCopyright_zh?: T;
   footerCopyright_en?: T;
