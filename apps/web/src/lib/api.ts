@@ -7,6 +7,7 @@ import type {
   PostDTO,
   PostListDTO,
   SiteSettingsDTO,
+  SitemapDataDTO,
 } from '@repo/types'
 import { cacheLife, cacheTag } from 'next/cache'
 
@@ -20,6 +21,8 @@ const EMPTY_POST_LIST: PostListDTO = {
   totalPages: 0,
   totalDocs: 0,
 }
+
+const EMPTY_SITEMAP_DATA: SitemapDataDTO = { pages: [], posts: [] }
 
 const EMPTY_SITE_SETTINGS: SiteSettingsDTO = {
   siteName: { zh: '', en: '' },
@@ -151,6 +154,20 @@ export async function getNavigation(): Promise<NavigationDTO> {
   } catch (error) {
     console.error('[cms] failed to fetch navigation', error)
     return EMPTY_NAVIGATION
+  }
+}
+
+/** Slugs + updatedAt + noindex flags for /sitemap.xml. */
+export async function getSitemapData(): Promise<SitemapDataDTO> {
+  'use cache'
+  cacheLife('max')
+  cacheTag('pages', 'posts', 'categories')
+
+  try {
+    return (await request<SitemapDataDTO>('/sitemap-data')) ?? EMPTY_SITEMAP_DATA
+  } catch (error) {
+    console.error('[cms] failed to fetch sitemap data', error)
+    return EMPTY_SITEMAP_DATA
   }
 }
 

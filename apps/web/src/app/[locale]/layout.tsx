@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { Inter, Space_Grotesk } from 'next/font/google'
 import { notFound } from 'next/navigation'
@@ -6,6 +7,7 @@ import { Footer } from '@/components/nav/Footer'
 import { Header } from '@/components/nav/Header'
 import { getNavigation, getSiteSettings } from '@/lib/api'
 import { hreflang, isLocale, locales } from '@/lib/i18n'
+import { OPEN_GRAPH_LOCALES, siteURL } from '@/lib/seo'
 
 import '../globals.css'
 
@@ -23,6 +25,32 @@ const spaceGrotesk = Space_Grotesk({
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }))
+}
+
+export async function generateMetadata({ params }: LayoutProps<'/[locale]'>): Promise<Metadata> {
+  const { locale } = await params
+
+  if (!isLocale(locale)) {
+    return {}
+  }
+
+  const settings = await getSiteSettings()
+  const siteName = settings.siteName[locale] || 'SpatialVerse'
+
+  return {
+    metadataBase: new URL(siteURL()),
+    title: {
+      default: siteName,
+      template: `%s | ${siteName}`,
+    },
+    description: settings.siteDescription[locale] ?? undefined,
+    applicationName: siteName,
+    openGraph: {
+      siteName,
+      locale: OPEN_GRAPH_LOCALES[locale],
+      type: 'website',
+    },
+  }
 }
 
 export default async function LocaleLayout({

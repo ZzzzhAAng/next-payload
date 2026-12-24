@@ -667,3 +667,28 @@ Tailwind 4 CSS 变量配置直接在 `globals.css` 的 `@theme` 层内声明，�
 
 - `pnpm typecheck`、`pnpm lint` 通过；`pnpm --filter @repo/web build` 成功（`/zh`、`/en` 静态，列表页 dynamic，详情/通用页 PPR + blocking）。
 - 临时样例数据（3 分类、4 页面含 `solutions/ai-agent`、4 篇文章、导航、站点设置）+ 15 条路径断言全部 PASS：首页/通用页/三段栏目列表/详情/语言切换链接/EN 内容/不存在 404/分类错配 404/`/`→`/zh`。验证后样例数据与站点设置已清空。
+
+---
+
+## 十五、阶段 4 实施记录（2026-12-24）
+
+已完成（4-A ~ 4-E）：
+
+- `lib/seo.ts`：`siteURL()`（`NEXT_PUBLIC_SITE_URL`，默认 http://localhost:3001）、`absoluteURL`、`canonicalURL`、`localizedAlternates`（zh-CN / en / x-default）、`buildMetadata()` 统一兜底：`seo.title`（存在时用 `{absolute}`，不走模板）→ 内容标题（走 layout 的 `%s | 站点名` 模板）；`seo.description` → 显式描述 → 站点描述；`seo.ogImage` → 封面图；canonical 用 `seo.canonical` 或当前 URL；`alternates.languages` 三语；`robots` 由 noindex 决定；另输出 openGraph（website/article，文章带 publishedTime/modifiedTime）和 twitter card。
+- `[locale]/layout.tsx` 增加 `generateMetadata`：`metadataBase`、`title.default` / `title.template`、站点 description、openGraph 站点信息。
+- 所有路由加 `generateMetadata`：首页、通用页、三个列表页（用 Category name/description）、三个详情页（post.seo、excerpt、coverImage、article dates）、preview 用静态 metadata `robots: noindex, nofollow`。
+- `lib/schema.ts`：`organizationJsonLd` / `webSiteJsonLd` / `breadcrumbJsonLd` / `newsArticleJsonLd`，并接入页面：首页（Organization + WebSite + BreadcrumbList）、通用页 / 列表页（BreadcrumbList）、文章详情（NewsArticle + BreadcrumbList）。
+- sitemap 数据：`packages/types` 新增 `LocalizedBoolean`、`SitemapPageEntryDTO`、`SitemapPostEntryDTO`、`SitemapDataDTO`；CMS 新增根端点 `GET /api/sitemap-data`（`payload.config.endpoints`，只返回已发布、anonymous 可见内容，带 `noindex` 两语标记）；web 新增 `getSitemapData()`（cacheTag pages/posts/categories）。
+- `app/sitemap.ts`：每个 slug 每语言一条 `<url>` + `xhtml:link` hreflang（zh-CN/en/x-default），`lastmod` 用 updatedAt；某语言 `noindex` 的 URL 不进该语言 sitemap（alternates 只列已包含语言）。
+- `app/robots.ts`：`*` allow，disallow `/api/`、`/zh/preview`、`/en/preview`；放行 AI 爬虫 GPTBot / OAI-SearchBot / ChatGPT-User / ClaudeBot / Claude-Web / PerplexityBot / Google-Extended / CCBot；`Sitemap:` 指向 sitemap。
+- `app/llms.txt/route.ts`：从 CMS 动态生成（站点名/双语描述、栏目及中英 URL、最新 20 篇文章、导航树、联系方式/社交），`text/plain; charset=utf-8`。GEO 入口。
+- 环境变量：`.env.example` 与 `.env.local` 增加 `NEXT_PUBLIC_SITE_URL`（生产设为正式域名）。
+
+验证（临时样例数据，验证后已清空）：
+
+- `typecheck` / `lint` / `next build` 通过；build 路由表显示 `/llms.txt`、`/robots.txt`、`/sitemap.xml` 静态（带 cache tag 失效），页面 PPR/dynamic 不变。
+- 首页：`<title>首页 SEO 标题</title>`，description/canonical/alternates(3)/og/robots 正确；JSON-LD 含 Organization、WebSite、BreadcrumbList。
+- 详情页：seo title 覆盖生效、og:type article、NewsArticle + BreadcrumbList（3 级）正确；无 seo.title 的文章标题走 `内容标题 | SpatialVerse` 模板。
+- `seo.canonical` 覆盖生效（/zh/solutions → example.com/…）；`seo_zh.noindex` 页面输出 `robots: noindex, nofollow`，同页 en 仍 index。
+- sitemap：11 条 URL、每条 3 个 hreflang，noindex 的 zh URL 被排除（只保留 en + x-default）。
+- llms.txt 输出栏目/文章/导航/联系（双语绝对 URL）；robots 含全部 AI 爬虫与 Sitemap 行；清空数据后 sitemap 空、llms.txt 回退为站点名。

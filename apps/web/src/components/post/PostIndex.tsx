@@ -1,7 +1,10 @@
 import type { Locale } from '@repo/types'
 import { notFound } from 'next/navigation'
 
+import { JsonLd } from '@/components/seo/JsonLd'
 import { getCategories, getPosts } from '@/lib/api'
+import { breadcrumbJsonLd } from '@/lib/schema'
+import { canonicalURL } from '@/lib/seo'
 import { uiStrings } from '@/lib/ui'
 
 import { Pagination } from './Pagination'
@@ -33,6 +36,12 @@ export async function PostIndex({
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-16">
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: ui.home, url: canonicalURL(locale, '/') },
+          { name: category.name[locale], url: canonicalURL(locale, `/${categorySlug}`) },
+        ])}
+      />
       <header className="mb-10 max-w-2xl">
         <h1 className="font-heading text-4xl font-bold text-heading">{category.name[locale]}</h1>
         {category.description[locale] ? (

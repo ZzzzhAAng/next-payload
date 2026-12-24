@@ -220,3 +220,25 @@ export type SiteSettingsDTO = {
   socialLinks: SocialLinksDTO
   footerCopyright: LocalizedNullableText
 }
+
+export type LocalizedBoolean = { zh: boolean; en: boolean }
+
+/**
+ * Lightweight entries used by /sitemap.xml. `noindex` mirrors the per-locale
+ * SEO flag so noindex URLs can be left out of the sitemap.
+ */
+export type SitemapPageEntryDTO = {
+  slug: string
+  updatedAt: string
+  noindex: LocalizedBoolean
+}
+
+export type SitemapPostEntryDTO = SitemapPageEntryDTO & {
+  /** Category slug, e.g. `news`. */
+  category: string | null
+}
+
+export type SitemapDataDTO = {
+  pages: SitemapPageEntryDTO[]
+  posts: SitemapPostEntryDTO[]
+}

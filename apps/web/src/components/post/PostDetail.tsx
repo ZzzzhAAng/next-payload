@@ -4,8 +4,11 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { Blocks } from '@/components/blocks'
-import { getPost } from '@/lib/api'
+import { JsonLd } from '@/components/seo/JsonLd'
+import { getPost, getSiteSettings } from '@/lib/api'
 import { localePath } from '@/lib/i18n'
+import { breadcrumbJsonLd, newsArticleJsonLd } from '@/lib/schema'
+import { canonicalURL } from '@/lib/seo'
 import { uiStrings } from '@/lib/ui'
 
 import { PostMeta } from './PostMeta'
@@ -20,16 +23,30 @@ export async function PostDetail({
   locale: Locale
   slug: string
 }) {
-  const post = await getPost(slug)
+  const [post, settings] = await Promise.all([getPost(slug), getSiteSettings()])
 
   if (!post || post.category?.slug !== categorySlug) {
     notFound()
   }
 
   const ui = uiStrings(locale)
+  const path = `/${categorySlug}/${post.slug}`
 
   return (
     <article className="mx-auto max-w-4xl px-6 py-14">
+      <JsonLd
+        data={[
+          newsArticleJsonLd(post, locale, settings),
+          breadcrumbJsonLd([
+            { name: ui.home, url: canonicalURL(locale, '/') },
+            {
+              name: post.category?.name[locale] ?? categorySlug,
+              url: canonicalURL(locale, `/${categorySlug}`),
+            },
+            { name: post.title[locale], url: canonicalURL(locale, path) },
+          ]),
+        ]}
+      />
       <nav aria-label="Breadcrumb" className="mb-6 text-sm text-soft">
         <Link href={localePath(locale, '/')}>{ui.home}</Link>
         <span className="mx-2">/</span>

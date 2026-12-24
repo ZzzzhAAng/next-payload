@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
@@ -7,6 +8,8 @@ import { Blocks } from '@/components/blocks'
 import { getDraftPage, getDraftPost } from '@/lib/api'
 import { isLocale } from '@/lib/i18n'
 import { uiStrings } from '@/lib/ui'
+
+export const metadata: Metadata = { robots: { index: false, follow: false } }
 
 type Props = PageProps<'/[locale]/preview'>
 

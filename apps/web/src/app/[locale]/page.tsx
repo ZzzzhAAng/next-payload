@@ -1,12 +1,38 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { Blocks } from '@/components/blocks'
+import { JsonLd } from '@/components/seo/JsonLd'
 import { getPage, getSiteSettings } from '@/lib/api'
 import { isLocale } from '@/lib/i18n'
+import { breadcrumbJsonLd, organizationJsonLd, webSiteJsonLd } from '@/lib/schema'
+import { buildMetadata, canonicalURL } from '@/lib/seo'
 import { uiStrings } from '@/lib/ui'
 
 // Convention: the page whose slug is "home" is rendered at the locale root.
 const HOME_SLUG = 'home'
+
+export async function generateMetadata({ params }: PageProps<'/[locale]'>): Promise<Metadata> {
+  const { locale } = await params
+
+  if (!isLocale(locale)) {
+    return {}
+  }
+
+  const [page, settings] = await Promise.all([getPage(HOME_SLUG), getSiteSettings()])
+
+  if (!page) {
+    return {}
+  }
+
+  return buildMetadata({
+    locale,
+    path: '/',
+    title: page.title[locale],
+    seo: page.seo[locale],
+    settings,
+  })
+}
 
 export default async function LocaleHomePage({ params }: PageProps<'/[locale]'>) {
   const { locale } = await params
@@ -15,12 +41,10 @@ export default async function LocaleHomePage({ params }: PageProps<'/[locale]'>)
     notFound()
   }
 
-  const page = await getPage(HOME_SLUG)
+  const [page, settings] = await Promise.all([getPage(HOME_SLUG), getSiteSettings()])
+  const ui = uiStrings(locale)
 
   if (!page) {
-    const settings = await getSiteSettings()
-    const ui = uiStrings(locale)
-
     return (
       <section className="mx-auto max-w-2xl px-6 py-24 text-center">
         <h1 className="font-heading text-2xl font-semibold text-heading">
@@ -31,5 +55,16 @@ export default async function LocaleHomePage({ params }: PageProps<'/[locale]'>)
     )
   }
 
-  return <Blocks blocks={page.content[locale]} locale={locale} />
+  return (
+    <>
+      <JsonLd
+        data={[
+          organizationJsonLd(settings, locale),
+          webSiteJsonLd(settings, locale),
+          breadcrumbJsonLd([{ name: ui.home, url: canonicalURL(locale, '/') }]),
+        ]}
+      />
+      <Blocks blocks={page.content[locale]} locale={locale} />
+    </>
+  )
 }
