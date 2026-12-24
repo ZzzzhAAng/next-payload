@@ -60,7 +60,7 @@ export const Posts: CollectionConfig = {
 
       const webURL = (process.env.WEB_URL ?? 'http://localhost:3001').replace(/\/+$/, '')
 
-      return `${webURL}/preview?type=post&slug=${encodeURIComponent(slug)}`
+      return `${webURL}/zh/preview?type=post&slug=${encodeURIComponent(slug)}`
     },
   },
   access: {

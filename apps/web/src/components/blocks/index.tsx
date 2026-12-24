@@ -1,10 +1,17 @@
-import type { BlockDTO } from '@repo/types'
+import type { BlockDTO, Locale } from '@repo/types'
 
+import { CardGridBlock } from './CardGridBlock'
+import { ContactFormBlock } from './ContactFormBlock'
+import { CtaBannerBlock } from './CtaBannerBlock'
 import { HeroBlock } from './HeroBlock'
 import { MediaBlock } from './MediaBlock'
+import { PostListBlock } from './PostListBlock'
 import { RichTextSectionBlock } from './RichTextSectionBlock'
+import { StatsBlock } from './StatsBlock'
+import { TestimonialBlock } from './TestimonialBlock'
+import { VideoBlock } from './VideoBlock'
 
-export function BlockRenderer({ block }: { block: BlockDTO }) {
+export function BlockRenderer({ block, locale }: { block: BlockDTO; locale: Locale }) {
   switch (block.blockType) {
     case 'hero':
       return <HeroBlock block={block} />
@@ -12,15 +19,20 @@ export function BlockRenderer({ block }: { block: BlockDTO }) {
       return <RichTextSectionBlock block={block} />
     case 'mediaBlock':
       return <MediaBlock block={block} />
-    // Block renderers for the new content model land in stage 3 (see PLAN.md).
     case 'video':
+      return <VideoBlock block={block} />
     case 'cardGrid':
+      return <CardGridBlock block={block} locale={locale} />
     case 'stats':
+      return <StatsBlock block={block} />
     case 'testimonial':
+      return <TestimonialBlock block={block} />
     case 'ctaBanner':
+      return <CtaBannerBlock block={block} locale={locale} />
     case 'contactForm':
+      return <ContactFormBlock block={block} locale={locale} />
     case 'postList':
-      return null
+      return <PostListBlock block={block} locale={locale} />
     default: {
       const exhaustiveCheck: never = block
       void exhaustiveCheck
@@ -29,11 +41,11 @@ export function BlockRenderer({ block }: { block: BlockDTO }) {
   }
 }
 
-export function Blocks({ blocks }: { blocks: BlockDTO[] }) {
+export function Blocks({ blocks, locale }: { blocks: BlockDTO[]; locale: Locale }) {
   return (
     <>
       {blocks.map((block, index) => (
-        <BlockRenderer key={`${block.blockType}-${index}`} block={block} />
+        <BlockRenderer key={`${block.blockType}-${index}`} block={block} locale={locale} />
       ))}
     </>
   )

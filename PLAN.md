@@ -640,3 +640,30 @@ Tailwind 4 CSS 变量配置直接在 `globals.css` 的 `@theme` 层内声明，�
 - 冒烟验证（临时页 + 临时脚本，验证后已删除）：create post/category/navigation → 页面马上看到；delete → 页面马上消失（改动前后对比了 `'max'` 与 `{ expire: 0 }` 的行为差异）。
 
 阶段 2 仅数据层，未新增页面/组件（阶段 3）。
+
+---
+
+## 十四、阶段 3 实施记录（2026-12-24）
+
+已完成：
+
+- 新 block 组件：`VideoBlock`（upload `<video>` / embed `<iframe>`）、`CardGridBlock`（图标+标题+描述+链接）、`StatsBlock`、`TestimonialBlock`、`CtaBannerBlock`、`ContactFormBlock`（+ `components/contact/ContactDialog.tsx` 客户端弹窗，展示 CMS 里的 email / phone）、`PostListBlock`（async，按 category 拉 `getPosts` 渲染 `PostCard`）。`blocks/index.tsx` 的 `Blocks` / `BlockRenderer` 增加 `locale` 参数，所有调用点已更新。
+- `components/nav/`：`Header`（Navigation 菜单 + 二级 hover 下拉 + 移动端 `<details>` 菜单 + 语言切换）、`Footer`（SiteSettings 的 siteName/description/social/contacts/copyright）、`LanguageSwitcher`（client，`usePathname` + `localePath` 生成对应语言页面地址，Suspense 包裹）。
+- `components/post/`：`PostCard`、`PostMeta`、`Pagination`、`PostIndex`、`PostDetail`、`RelatedPosts`；`components/seo/JsonLd.tsx`（仅组件，接入留到阶段 4）。
+- 路由：`app/[locale]/layout.tsx`（root layout：html lang=hreflang、Space Grotesk + Inter、Header/Footer）、`app/[locale]/page.tsx`（home）、`app/[locale]/[...slug]/page.tsx`（通用页）、`news|insights|updates` 的 `page.tsx` + `[slug]/page.tsx`（共 6 个）、`app/[locale]/preview/page.tsx`、`app/[locale]/not-found.tsx`。删除旧的 `app/layout.tsx` / `app/page.tsx` / `app/[slug]` / `app/preview`。
+- `next.config.ts` 增加 redirect：`/` → `/zh`（307）。`globals.css` 落地 PLAN §8 设计 token（颜色/字体/圆角/阴影）；字体由 next/font 引入 Space Grotesk + Inter。
+- `lib/ui.ts`（Chrome 文案字典 zh/en：阅读全文/暂无内容/上一页/相关阅读等）与 `lib/format.ts`（Intl 日期）。CMS `Pages.preview` / `Posts.preview` 的地址改为 `/zh/preview?...`。
+
+实现口径与偏差：
+
+- 根布局按 Next 16 i18n 指南放到 `app/[locale]/layout.tsx`（不再有 `app/layout.tsx`），`/` 由 next.config redirect 处理。
+- 通用页路由用 catch-all `app/[locale]/[...slug]/page.tsx`（不是 `[slug]`），才能支持 `solutions/ai-agent` 这类两段式 slug；CMS 里 Page.slug 存完整路径（如 `solutions/ai-agent`）。`getPage()` 的 `encodeURIComponent` 已验证能通过 `/api/pages/slug/solutions%2Fai-agent` 取到。
+- `preview` 挪到 `/[locale]/preview`；preview 通过 `type=post` 区分 post/page，用 `getDraftPost` / `getDraftPage` + 现有 CMS cookie。
+- 所有带动态 params（或 searchParams）的页面加了 `export const instant = false`（blocking route），去掉原来的 Suspense 包裹：否则 ① dev 会报 "runtime data … during prerendering"；② `notFound()` 发生在流式开始之后会返回 HTTP 200（仅 noindex）。改后 `/zh/insights/<news 的 slug>`、不存在的 slug 都是真正的 404。
+- `Footer` 的版权 fallback 不用 `new Date()`（prerender 期 unstable value 报错），改成 `© siteName`，正常文案走 CMS 的 footerCopyright。
+- Header 的 `logoUrl` 用原生 `<img>`（CMS 可填任意 CDN 域名，next/image 需逐个 allowlist），加 eslint-disable。
+
+验证：
+
+- `pnpm typecheck`、`pnpm lint` 通过；`pnpm --filter @repo/web build` 成功（`/zh`、`/en` 静态，列表页 dynamic，详情/通用页 PPR + blocking）。
+- 临时样例数据（3 分类、4 页面含 `solutions/ai-agent`、4 篇文章、导航、站点设置）+ 15 条路径断言全部 PASS：首页/通用页/三段栏目列表/详情/语言切换链接/EN 内容/不存在 404/分类错配 404/`/`→`/zh`。验证后样例数据与站点设置已清空。

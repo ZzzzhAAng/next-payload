@@ -21,7 +21,7 @@ export const Pages: CollectionConfig = {
 
       const webURL = (process.env.WEB_URL ?? 'http://localhost:3001').replace(/\/+$/, '')
 
-      return `${webURL}/preview?slug=${encodeURIComponent(slug)}`
+      return `${webURL}/zh/preview?slug=${encodeURIComponent(slug)}`
     },
   },
   access: {

@@ -13,6 +13,16 @@ const isLocalHostname = ["localhost", "127.0.0.1", "[::1]"].includes(
 );
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    // Content lives under /zh and /en; the bare root goes to the default locale.
+    return [
+      {
+        source: "/",
+        destination: "/zh",
+        permanent: false,
+      },
+    ];
+  },
   images: {
     // Media files are served by the CMS; in local development that is a
     // private-network address, which Next.js blocks by default.
