@@ -3,13 +3,14 @@ import { categoriesDtoEndpoint } from '@/endpoints/categories'
 import { toPostDTO, toPostSummaryDTO } from '@/endpoints/dto'
 import { navigationDtoEndpoint } from '@/endpoints/navigation'
 import { postsBySlugEndpoint, postsListEndpoint } from '@/endpoints/posts'
-import type { Category, Post } from '@/payload-types'
+import type { Category, Navigation, Post } from '@/payload-types'
 import { getPayload, type Payload, type PayloadRequest } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 let payload: Payload
 let category: Category
 let post: Post
+let previousNavigationItems: Navigation['items'] = []
 
 const suffix = Date.now()
 const categorySlug = `content-model-category-${suffix}`
@@ -28,6 +29,7 @@ const fakeRequest = (searchParams = new URLSearchParams()): PayloadRequest =>
 describe('Posts, categories and navigation', () => {
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
+    previousNavigationItems = (await payload.findGlobal({ slug: 'navigation', depth: 0 })).items ?? []
 
     category = await payload.create({
       collection: 'categories',
@@ -89,7 +91,7 @@ describe('Posts, categories and navigation', () => {
       where: { slug: { in: [postSlug, draftPostSlug] } },
     })
     await payload.delete({ collection: 'categories', where: { slug: { equals: categorySlug } } })
-    await payload.updateGlobal({ slug: 'navigation', data: { items: [] } })
+    await payload.updateGlobal({ slug: 'navigation', data: { items: previousNavigationItems } })
   })
 
   it('publishes a post and fills publishedAt', () => {

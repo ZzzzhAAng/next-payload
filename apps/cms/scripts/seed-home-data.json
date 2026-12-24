@@ -33,6 +33,28 @@
       "label_zh": "关于我们",
       "label_en": "About",
       "href": "/coohomcloud/About"
+    },
+    {
+      "label_zh": "新闻与动态",
+      "label_en": "News & Insights",
+      "href": "/news",
+      "children": [
+        {
+          "label_zh": "新闻发布",
+          "label_en": "News",
+          "href": "/news"
+        },
+        {
+          "label_zh": "行业资讯",
+          "label_en": "Insights",
+          "href": "/insights"
+        },
+        {
+          "label_zh": "最新动态",
+          "label_en": "Updates",
+          "href": "/updates"
+        }
+      ]
     }
   ],
   "hero": {
@@ -246,6 +268,198 @@
       "heading_en": "About us",
       "subtitle_zh": "SpatialVerse 是群核科技专为空间智能与物理AI打造的物理数据引擎。",
       "subtitle_en": "SpatialVerse is the physical data engine built for spatial intelligence and physical AI."
+    }
+  ],
+  "datasets": [
+    {
+      "title": "冰箱",
+      "tag": "OpenUSD",
+      "description": "带铰链关节的冰箱，包含可开关的门、抽屉等部件"
+    },
+    {
+      "title": "微波炉",
+      "tag": "OpenUSD",
+      "description": "带铰链关节的微波炉，包含可开关的门，旋钮等部件"
+    },
+    {
+      "title": "家居场景【Mesh】",
+      "tag": "OpenUSD",
+      "description": "常见家居场景，包含客餐厅、卧室、厨房、卫生间等空间以及常见的家居和电器等设备"
+    },
+    {
+      "title": "家居场景【Mesh + 3DGS】",
+      "tag": "OpenUSD · 3DGS",
+      "description": "一个真实的复式家居场景，采用GS方式重建，其中融入了部分MESH资产"
+    },
+    {
+      "title": "家居场景【UE】",
+      "tag": "UE",
+      "description": "一个家居场景，包含客餐厅、卧室、厨房、卫生间等空间以及常见的家居和电器等设备，适配UE5.5"
+    },
+    {
+      "title": "家居场景【3DGS】",
+      "tag": "3DGS",
+      "description": "一个餐厅场景，包含基本的柜台、餐桌、餐具等设备。基于mesh场景生成的GS场景"
+    },
+    {
+      "title": "商店",
+      "tag": "OpenUSD",
+      "description": "包含多种商品的小商店场景，商品均为独立拆分后的资产"
+    },
+    {
+      "title": "工业/物流",
+      "tag": "OpenUSD",
+      "description": "一个包含仓储货架、输送带、包装箱、叉车等设备的仓库空间"
+    },
+    {
+      "title": "室外场景",
+      "tag": "OpenUSD",
+      "description": "一个室外游乐场空间，包含多个装配好的游乐设备"
+    },
+    {
+      "title": "室内漫游随机轨迹合成数据集",
+      "tag": "PNG · JPG · JSON",
+      "description": "模拟人物在室内行走视角的数据集，包含相机位姿、深度图、2D 标注、法向图、渲染图、语义图等"
+    }
+  ],
+  "competencies": [
+    {
+      "title": "数据储备",
+      "description": "依托全球最大云端设计平台酷家乐，积累超5亿个3D场景和4.8亿个3D模型，构建行业内规模最大、覆盖最全面的空间数据资产。"
+    },
+    {
+      "title": "技术卓越",
+      "description": "具备多类型空间数据处理AI算法以及高逼真渲染等核心技术，实现高精度、高效率的世界重建和资产处理，构建从多源数据输入到智能化服务输出的全链路闭环体系。"
+    },
+    {
+      "title": "工程强化",
+      "description": "自建超万台高性能处理器的云端算力集群，以及多种空间数据处理工具，保障数据生产的高效与低成本，整体效率较行业平均水平提升数倍。"
+    },
+    {
+      "title": "安全保证",
+      "description": "所有合成数据均为虚拟生成，从源头确保数据合规与隐私安全，彻底规避真实数据采集带来的法律与伦理风险。"
+    }
+  ],
+  "aboutParagraphs": {
+    "zh": [
+      "SpatialVerse 是群核科技专为空间智能与物理AI打造的物理数据引擎，依托空间数据生成与仿真模拟平台，赋能具身智能、多模态空间大模型、世界模型、AIGC等各类智能体实现物理层面的高阶智能进化。",
+      "平台依托高保真实时渲染、结构化空间数据处理、动态物理仿真推演核心能力，可批量产出海量高精度、符合真实物理规则的空间数据资产。产品坚持开放生态路线，原生兼容 OpenUSD 等主流通用三维数据标准。",
+      "SpatialVerse 的核心使命，是以合成空间数据、数字孪生、长效物理仿真三大核心技术为支点，为物理AI、具身智能、生成式 AIGC、多模态空间大模型、世界模型等前沿赛道的智能体，打造无限供给、合规可控、物理保真的标准化虚拟训练场。"
+    ],
+    "en": [
+      "SpatialVerse is the physical data engine built by Manycore for spatial intelligence and physical AI.",
+      "It combines high-fidelity real-time rendering, structured spatial data processing and dynamic physical simulation to produce physically accurate spatial data assets at scale.",
+      "The platform is designed around synthetic spatial data, digital twins and long-running physical simulation."
+    ]
+  },
+  "posts": [
+    {
+      "slug": "spatialverse-platform-launch",
+      "category": "news",
+      "title_zh": "SpatialVerse 平台发布：空间智能与物理 AI 的物理数据引擎",
+      "title_en": "Introducing SpatialVerse: a physical data engine for spatial intelligence and physical AI",
+      "excerpt_zh": "群核科技推出 SpatialVerse，为具身智能、多模态空间大模型、世界模型、AIGC 等提供物理数据引擎。",
+      "excerpt_en": "Manycore introduces SpatialVerse, a physical data engine for embodied intelligence, multimodal spatial models and AIGC.",
+      "publishedAt": "2026-12-01T00:00:00.000Z",
+      "cover": "https://qhstaticssl.kujiale.com/image/png/1786339002731/49BFCE23887B7DA364CE57149A2EB9F7.png",
+      "content_zh": [
+        "SpatialVerse 是群核科技专为空间智能与物理 AI 打造的物理数据引擎，赋能具身智能、多模态空间大模型、世界模型、AIGC 等各类智能体实现物理层面的高阶智能进化。",
+        "平台依托高保真实时渲染、结构化空间数据处理、动态物理仿真推演核心能力，批量产出海量高精度、符合真实物理规则的空间数据资产，并原生兼容 OpenUSD 等主流通用三维数据标准。"
+      ],
+      "content_en": [
+        "SpatialVerse is the physical data engine built by Manycore for spatial intelligence and physical AI.",
+        "The platform produces high-precision, physically consistent spatial data assets at scale and is natively compatible with open 3D standards such as OpenUSD."
+      ]
+    },
+    {
+      "slug": "spatialverse-research-milestones",
+      "category": "news",
+      "title_zh": "SpatialVerse 学术研究与开源成果一览",
+      "title_en": "A look at SpatialVerse research and open-source milestones",
+      "excerpt_zh": "从 SpatialLM 到 SpatialLQA、SAGE 3D —— SpatialVerse 团队的研究成果。",
+      "excerpt_en": "From SpatialLM to SpatialLQA and SAGE 3D: research from the SpatialVerse team.",
+      "publishedAt": "2026-12-10T00:00:00.000Z",
+      "cover": "https://qhstaticssl.kujiale.com/image/png/1785485718045/DEE20C857F4C07CB970B0BB9FAF15B15.png",
+      "content_zh": [
+        "SpatialVerse 团队持续在空间智能与物理 AI 方向发表研究成果，覆盖 3D 大语言模型、具身智能仿真、空间推理评测等主题。",
+        "相关论文包括 SpatialLM、SpatialLQA、Arcadia、SAGE 3D、Syn-GRPO、SPEAR 等，完整列表见「研究与洞察」页面。"
+      ],
+      "content_en": [
+        "The SpatialVerse team publishes research spanning 3D large language models, embodied AI simulation and spatial reasoning benchmarks.",
+        "See the Research & Insights page for the full list, including SpatialLM, SpatialLQA, Arcadia, SAGE 3D, Syn-GRPO and SPEAR."
+      ]
+    },
+    {
+      "slug": "why-physical-ai-needs-synthetic-spatial-data",
+      "category": "insights",
+      "title_zh": "为什么物理 AI 需要合成空间数据",
+      "title_en": "Why physical AI needs synthetic spatial data",
+      "excerpt_zh": "真实场景数据匮乏、实体设备试错成本高、物理交互样本不足——合成空间数据是物理 AI 落地的关键基础设施。",
+      "excerpt_en": "Synthetic spatial data addresses scarce real-world scenes, costly hardware trials and insufficient physical interaction samples.",
+      "publishedAt": "2026-12-05T00:00:00.000Z",
+      "cover": "https://qhstaticssl.kujiale.com/image/png/1785484563207/CBC81D2EAA1DD3ABD8681AC1BD08978F.png",
+      "content_zh": [
+        "物理 AI 落地过程中长期存在真实场景数据匮乏、实体设备试错成本高、物理交互样本不足等行业核心痛点。",
+        "SpatialVerse 以合成空间数据、数字孪生、长效物理仿真三大核心技术为支点，为具身智能、多模态空间大模型、世界模型、AIGC 等提供无限供给、合规可控、物理保真的标准化虚拟训练场。"
+      ],
+      "content_en": [
+        "Physical AI faces persistent bottlenecks: scarce real-world scenes, costly hardware trials and limited physical interaction samples.",
+        "SpatialVerse addresses them through synthetic spatial data, digital twins and long-running physical simulation."
+      ]
+    },
+    {
+      "slug": "simready-assets-and-openusd",
+      "category": "insights",
+      "title_zh": "SimReady 资产与 OpenUSD：空间数据的通用标准",
+      "title_en": "SimReady assets and OpenUSD: a common standard for spatial data",
+      "excerpt_zh": "支持高精度 OpenUSD 与其他格式的 SimReady 场景与资产交付，兼容 NVIDIA IsaacSim、MuJoCo、Motphys 等物理仿真引擎。",
+      "excerpt_en": "High-fidelity OpenUSD SimReady scenes and assets compatible with NVIDIA IsaacSim, MuJoCo, Motphys and more.",
+      "publishedAt": "2026-12-12T00:00:00.000Z",
+      "cover": "https://qhstaticssl.kujiale.com/image/png/1785484599477/D6D2C2385E42915364D735CDB4824DFA.png",
+      "content_zh": [
+        "SimReady 资产让三维场景可以开箱即用地用于物理仿真：既有准确的视觉外观，也具备物理属性与可交互的部件。",
+        "SpatialVerse 支持海量高精度 OpenUSD 与其他格式的 SimReady 场景与资产交付，全线兼容 NVIDIA IsaacSim、MuJoCo、Motphys 等物理仿真引擎。"
+      ],
+      "content_en": [
+        "SimReady assets are ready for physical simulation: accurate visual appearance, physical properties and interactive parts.",
+        "SpatialVerse delivers high-fidelity OpenUSD SimReady scenes and assets compatible with NVIDIA IsaacSim, MuJoCo and Motphys."
+      ]
+    },
+    {
+      "slug": "sample-datasets-available",
+      "category": "updates",
+      "title_zh": "示例数据集开放下载：10 组 3D / 2D 数据集上线",
+      "title_en": "Sample datasets are live: 10 3D / 2D datasets available",
+      "excerpt_zh": "浏览并下载冰箱、微波炉、家居场景等示例数据集，覆盖 OpenUSD、3DGS、UE 等多种格式。",
+      "excerpt_en": "Browse and download sample datasets including fridge, microwave and home scene assets in OpenUSD, 3DGS and UE.",
+      "publishedAt": "2026-12-15T00:00:00.000Z",
+      "cover": "https://qhstaticssl.kujiale.com/image/png/1785484518431/FE2085E854E358B01EB69EE7A2320F34.png",
+      "content_zh": [
+        "「示例数据集」页面已上线，可浏览冰箱、微波炉、家居场景、商店、工业/物流、室外场景等数据集。",
+        "支持 OpenUSD、3DGS、UE、PNG 等多种格式，可选择多个数据集一次性下载。"
+      ],
+      "content_en": [
+        "The Sample Datasets page is now live with fridge, microwave, home scene, shop, industrial and outdoor datasets.",
+        "Formats include OpenUSD, 3DGS, UE and PNG, and multiple datasets can be downloaded together."
+      ]
+    },
+    {
+      "slug": "research-insights-section-launched",
+      "category": "updates",
+      "title_zh": "「研究与洞察」栏目上线",
+      "title_en": "The Research & Insights section is now live",
+      "excerpt_zh": "SpatialVerse 官网新增研究与洞察栏目，汇总团队的学术论文与开源项目。",
+      "excerpt_en": "SpatialVerse adds a Research & Insights section collecting the team's papers and open-source projects.",
+      "publishedAt": "2026-12-18T00:00:00.000Z",
+      "cover": "https://qhstaticssl.kujiale.com/image/png/1785485692449/B6736CA9262369AC96E402FE9F4F6D71.png",
+      "content_zh": [
+        "研究与洞察栏目汇总了 SpatialVerse 团队在空间智能与物理 AI 方向的学术研究与开源项目。",
+        "包括 2026 年 ECCV、CVPR、ICLR 的论文，以及 SpatialLM、Structured3D、InteriorNet 等历年成果。"
+      ],
+      "content_en": [
+        "The Research & Insights section collects SpatialVerse academic research and open-source projects.",
+        "It includes 2026 ECCV, CVPR and ICLR papers alongside earlier work such as SpatialLM, Structured3D and InteriorNet."
+      ]
     }
   ]
 }

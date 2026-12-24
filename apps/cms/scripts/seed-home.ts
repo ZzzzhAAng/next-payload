@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url'
 import { getPayload, type Payload } from 'payload'
 
 import config from '../src/payload.config'
+import type { Page, RichTextSectionBlock } from '../src/payload-types'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 const data = JSON.parse(
@@ -70,6 +71,21 @@ type SeedData = {
     subtitle_zh: string
     subtitle_en: string
   }[]
+  datasets: { title: string; tag: string; description: string }[]
+  competencies: { title: string; description: string }[]
+  aboutParagraphs: { zh: string[]; en: string[] }
+  posts: {
+    slug: string
+    category: string
+    title_zh: string
+    title_en: string
+    excerpt_zh: string
+    excerpt_en: string
+    publishedAt: string
+    cover?: string
+    content_zh: string[]
+    content_en: string[]
+  }[]
 }
 
 const mediaCache = new Map<string, number>()
@@ -109,6 +125,39 @@ async function deleteBySlug(payload: Payload, collection: 'pages', slugs: string
   await payload.delete({ collection, where: { slug: { in: slugs } } })
 }
 
+/** Minimal Lexical paragraph state for richTextSection blocks. */
+function richTextFromParagraphs(paragraphs: string[]): RichTextSectionBlock['richText'] {
+  return {
+    root: {
+      type: 'root',
+      format: '',
+      indent: 0,
+      version: 1,
+      direction: 'ltr',
+      children: paragraphs.map((text) => ({
+        type: 'paragraph',
+        format: '',
+        indent: 0,
+        version: 1,
+        direction: 'ltr',
+        textFormat: 0,
+        textStyle: '',
+        children: [
+          {
+            type: 'text',
+            text,
+            detail: 0,
+            format: 0,
+            mode: 'normal',
+            style: '',
+            version: 1,
+          },
+        ],
+      })),
+    },
+  } as unknown as RichTextSectionBlock['richText']
+}
+
 async function main() {
   const payload = await getPayload({ config })
 
@@ -121,6 +170,30 @@ async function main() {
   const researchImages = await Promise.all(
     data.research.items.map((item) => ensureMedia(payload, item.image, item.title)),
   )
+
+  // ---- categories (created before pages so blocks can reference them) ----
+  const categoryIds: Record<string, number> = {}
+
+  for (const category of data.categories) {
+    const existing = await payload.find({
+      collection: 'categories',
+      where: { slug: { equals: category.slug } },
+      limit: 1,
+      depth: 0,
+    })
+
+    if (existing.docs[0]) {
+      await payload.update({
+        collection: 'categories',
+        id: existing.docs[0].id,
+        data: { name_zh: category.name_zh, name_en: category.name_en, slug: category.slug },
+      })
+      categoryIds[category.slug] = existing.docs[0].id
+    } else {
+      const created = await payload.create({ collection: 'categories', data: category })
+      categoryIds[category.slug] = created.id
+    }
+  }
 
   // ---- pages ----
   const allSlugs = ['home', ...data.secondaryPages.map((page) => page.slug)]
@@ -262,6 +335,14 @@ async function main() {
     buttonLabel: 'Contact us',
   }
 
+  const postListZh = {
+    blockType: 'postList' as const,
+    category: categoryIds.updates,
+    limit: 3,
+    heading: '最新动态',
+  }
+  const postListEn = { ...postListZh, heading: 'Latest updates' }
+
   await payload.create({
     collection: 'pages',
     data: {
@@ -269,8 +350,8 @@ async function main() {
       title_en: 'Home',
       slug: 'home',
       _status: 'published',
-      content_zh: [heroZh, statsZh, solutionsZh, researchZh, ctaZh],
-      content_en: [heroEn, statsEn, solutionsEn, researchEn, ctaEn],
+      content_zh: [heroZh, statsZh, solutionsZh, researchZh, postListZh, ctaZh],
+      content_en: [heroEn, statsEn, solutionsEn, researchEn, postListEn, ctaEn],
       seo_zh: {
         title: 'SpatialVerse 群核空间智能平台',
         description: data.settings.siteDescription_zh as string,
@@ -282,13 +363,52 @@ async function main() {
     },
   })
 
+  const datasetCards = data.datasets.map((dataset) => ({
+    title: dataset.title,
+    description: `${dataset.tag} · ${dataset.description}`,
+  }))
+
+  const competencyCardsZh = data.competencies.map((item) => ({
+    title: item.title,
+    description: item.description,
+  }))
+
+  const competencyCardsEn = [
+    { title: 'Data', description: 'Over 500M 3D scenes and 480M 3D models built on the world’s largest cloud design platform.' },
+    { title: 'Technology', description: 'Spatial data processing algorithms and high-fidelity rendering across the full data pipeline.' },
+    { title: 'Engineering', description: 'A cloud compute cluster of more than 10,000 high-performance processors and spatial data tooling.' },
+    { title: 'Safety', description: 'All synthetic data is virtually generated, avoiding compliance and privacy risks at the source.' },
+  ]
+
+  const solutionsCardsOnlyZh = { ...solutionsZh, label: null, heading: null, description: null, linkLabel: null, linkHref: null }
+  const solutionsCardsOnlyEn = { ...solutionsEn, label: null, heading: null, description: null, linkLabel: null, linkHref: null }
+
+  const datasetGrid = { blockType: 'cardGrid' as const, label: null, heading: null, description: null, linkLabel: null, linkHref: null, cards: datasetCards }
+
   for (const page of data.secondaryPages) {
-    const heroBlock = (heading: string, subtitle: string, label: string) => ({
-      blockType: 'hero' as const,
-      label,
-      heading,
-      subheading: subtitle,
-    })
+    const heroZhBlock = { blockType: 'hero' as const, label: page.title_zh, heading: page.heading_zh, subheading: page.subtitle_zh }
+    const heroEnBlock = { blockType: 'hero' as const, label: page.title_en, heading: page.heading_en, subheading: page.subtitle_en }
+
+    let contentZh: NonNullable<Page['content_zh']> = [heroZhBlock]
+    let contentEn: NonNullable<Page['content_en']> = [heroEnBlock]
+
+    if (page.slug === 'coohomcloud/Solutions/AIGC') {
+      contentZh = [heroZhBlock, solutionsCardsOnlyZh, ctaZh]
+      contentEn = [heroEnBlock, solutionsCardsOnlyEn, ctaEn]
+    } else if (page.slug === 'coohomcloud/CoreCompetency/Data') {
+      contentZh = [heroZhBlock, datasetGrid, ctaZh]
+      contentEn = [heroEnBlock, datasetGrid, ctaEn]
+    } else if (page.slug === 'coohomcloud/CoreCompetency/Paper') {
+      contentZh = [heroZhBlock, researchZh, ctaZh]
+      contentEn = [heroEnBlock, researchEn, ctaEn]
+    } else if (page.slug === 'coohomcloud/About') {
+      const paragraphsZh = { blockType: 'richTextSection' as const, richText: richTextFromParagraphs(data.aboutParagraphs.zh) }
+      const paragraphsEn = { blockType: 'richTextSection' as const, richText: richTextFromParagraphs(data.aboutParagraphs.en) }
+      const competencyZh = { blockType: 'cardGrid' as const, label: '核心竞争力', heading: '我们的独特之处。', description: null, linkLabel: null, linkHref: null, cards: competencyCardsZh }
+      const competencyEn = { blockType: 'cardGrid' as const, label: 'Core strengths', heading: 'What sets us apart.', description: null, linkLabel: null, linkHref: null, cards: competencyCardsEn }
+      contentZh = [heroZhBlock, paragraphsZh, competencyZh, ctaZh]
+      contentEn = [heroEnBlock, paragraphsEn, competencyEn, ctaEn]
+    }
 
     await payload.create({
       collection: 'pages',
@@ -297,34 +417,38 @@ async function main() {
         title_en: page.title_en,
         slug: page.slug,
         _status: 'published',
-        content_zh: [heroBlock(page.heading_zh, page.subtitle_zh, page.title_zh)],
-        content_en: [heroBlock(page.heading_en, page.subtitle_en, page.title_en)],
+        content_zh: contentZh,
+        content_en: contentEn,
       },
     })
   }
 
-  // ---- categories ----
-  for (const category of data.categories) {
-    const existing = await payload.find({
-      collection: 'categories',
-      where: { slug: { equals: category.slug } },
-      limit: 1,
-      depth: 0,
-    })
+  // ---- info-publishing posts ----
+  for (const post of data.posts) {
+    await payload.delete({ collection: 'posts', where: { slug: { equals: post.slug } } })
 
-    if (existing.docs[0]) {
-      await payload.update({
-        collection: 'categories',
-        id: existing.docs[0].id,
-        data: {
-          name_zh: category.name_zh,
-          name_en: category.name_en,
-          slug: category.slug,
-        },
-      })
-    } else {
-      await payload.create({ collection: 'categories', data: category })
-    }
+    const coverImage = post.cover ? await ensureMedia(payload, post.cover, post.title_zh) : null
+
+    await payload.create({
+      collection: 'posts',
+      data: {
+        title_zh: post.title_zh,
+        title_en: post.title_en,
+        slug: post.slug,
+        category: categoryIds[post.category],
+        _status: 'published',
+        publishedAt: post.publishedAt,
+        excerpt_zh: post.excerpt_zh,
+        excerpt_en: post.excerpt_en,
+        coverImage,
+        content_zh: [
+          { blockType: 'richTextSection', richText: richTextFromParagraphs(post.content_zh) },
+        ],
+        content_en: [
+          { blockType: 'richTextSection', richText: richTextFromParagraphs(post.content_en) },
+        ],
+      },
+    })
   }
 
   // ---- globals ----
@@ -338,7 +462,7 @@ async function main() {
     data: data.settings,
   })
 
-  console.log('Seeded: home page, 4 secondary pages, categories, navigation, site settings.')
+  console.log('Seeded: home page, 4 secondary pages, categories, 6 posts, navigation, site settings.')
   console.log(
     `Media: hero ${heroImage}, cta ${ctaImage}, ${solutionIcons.length} solution icons, ${researchImages.length} research images.`,
   )

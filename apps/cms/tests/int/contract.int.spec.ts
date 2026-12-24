@@ -5,7 +5,7 @@ import { pagesBySlugEndpoint } from '@/endpoints/pages'
 import { postsBySlugEndpoint, postsListEndpoint } from '@/endpoints/posts'
 import { siteSettingsDTOEndpoint } from '@/endpoints/siteSettings'
 import { sitemapDataEndpoint } from '@/endpoints/sitemap'
-import type { Category } from '@/payload-types'
+import type { Category, Navigation } from '@/payload-types'
 import type {
   CategoryDTO,
   MediaDTO,
@@ -114,6 +114,7 @@ const expectKeys = (value: unknown, expected: readonly string[], label: string) 
 
 let payload: Payload
 let category: Category
+let previousNavigationItems: Navigation['items'] = []
 let pageSlug: string
 let postSlug: string
 
@@ -133,6 +134,7 @@ const requestWith = (extra: Partial<PayloadRequest> = {}): PayloadRequest =>
 describe('DTO endpoint contract', () => {
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
+    previousNavigationItems = (await payload.findGlobal({ slug: 'navigation', depth: 0 })).items ?? []
 
     pageSlug = `contract-page-${suffix}`
     postSlug = `contract-post-${suffix}`
@@ -215,7 +217,7 @@ describe('DTO endpoint contract', () => {
       collection: 'categories',
       where: { slug: { equals: categorySlug } },
     })
-    await payload.updateGlobal({ slug: 'navigation', data: { items: [] } })
+    await payload.updateGlobal({ slug: 'navigation', data: { items: previousNavigationItems } })
   })
 
   it('key lists stay in sync with @repo/types (compile time)', () => {

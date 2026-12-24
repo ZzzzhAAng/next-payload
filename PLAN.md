@@ -775,3 +775,31 @@ Tailwind 4 CSS 变量配置直接在 `globals.css` 的 `@theme` 层内声明，�
 - 1440 宽全页截图对比：新版结构与文案一致（hero / stats 带 / 解决方案 tiles / 研究与洞察滚动卡 / CTA / 页脚）。
 - `pnpm typecheck`、`lint`、CMS int 30、e2e 9、`next build` 全过（e2e 因共享数据库把 workers 固定为 1，消除 admin 列表 e2e 的并发 flake）。
 - 未做：原站的滚动驱动 hero 3D 动效、orbit 磁贴动画、新闻轮播（线上当时为空）——目前是静态等效布局。
+
+---
+
+## 十八、阶段 6 修正：导航被测试清空、信息发布内容补齐（2026-12-24）
+
+### 根因 1：集成测试把 seed 的导航清掉了
+
+`content-model.int.spec.ts` / `contract.int.spec.ts` 的 `afterAll` 用 `updateGlobal({ slug:'navigation', data:{ items: [] } })` 把导航重置为空数组——seed 后一跑 `pnpm test:int`，顶部 4 个导航（解决方案 / 示例数据集 / 研究与洞察 / 关于我们）就没了。
+**修复**：两个 spec 在 `beforeAll` 捕获 `previousNavigationItems = findGlobal('navigation').items`，`afterAll` 恢复原值（类型用 `Navigation['items']`）。已实测：跑完 test:int，导航仍为 5 项（含「新闻与动态」）。
+
+### 根因 2：信息发布模块没接上导航、没有内容
+
+- 导航新增第 5 项「新闻与动态 / News & Insights」，children = 新闻发布(/news) / 行业资讯(/insights) / 最新动态(/updates)；header hover 下拉、footer 里都能看到。
+- seed 6 篇示例文章（news 2、insights 2、updates 2）：bilingual 标题/摘要、封面图、真实内容（richText 段落）、publishedAt；详情页 200，sitemap 含其 URL，llms.txt 的 Latest content 列表含它们。
+- 首页在研究与洞察之后、CTA 之前加 `postList` block（category=updates, limit=3, heading 最新动态）。
+- 补 4 个导航目标页的正文：
+  - 解决方案页：hero + 5 个 solution cards + CTA
+  - 示例数据集页：hero + 10 个 dataset cards（含 tag · 描述）+ CTA
+  - 研究与洞察页：hero + researchList（10 篇）+ CTA
+  - 关于我们页：hero + 3 段 richText（抓取的原文）+ 4 个核心竞争力 cards + CTA
+- seed 顺序调整：先建 categories 拿 id，再建 pages（postList 需引用 updates 的 id），最后建 posts。
+- e2e 空态用例改为按实际文章数断言（updates 现在有文章就断言 article 可见，无文章才断言「暂无内容」），e2e 9 个全过。
+
+### 验证
+
+- `/zh` 首页导航 5 项都在；`/zh/news|insights|updates` 各 2 篇；详情页 200；sitemap.xml 含 `spatialverse-platform-launch`（8 处 locale/hreflang）；llms.txt 含文章。
+- 4 个导航目标页 200，正文已渲染（截图核对）。
+- `pnpm typecheck` 通过；`test:int` 30 passed 且之后导航仍在；`test:e2e` 9 passed。

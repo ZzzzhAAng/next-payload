@@ -127,7 +127,9 @@ test.describe('Publishing loop', () => {
     expect(await sitemap.text()).not.toContain(slug)
   })
 
-  test('a category without posts shows the empty state', async ({ page }) => {
+  test('a category page shows its posts, or the empty state when there are none', async ({
+    page,
+  }) => {
     const existing = await payload.find({
       collection: 'categories',
       where: { slug: { equals: 'updates' } },
@@ -136,18 +138,30 @@ test.describe('Publishing loop', () => {
     })
 
     let tempCategoryId: number | null = null
+    let categoryId = existing.docs[0]?.id
 
-    if (!existing.docs[0]) {
+    if (!categoryId) {
       const category = await payload.create({
         collection: 'categories',
         data: { name_zh: '最新动态', name_en: 'Updates', slug: 'updates' },
       })
+      categoryId = category.id
       tempCategoryId = category.id
     }
 
     try {
+      const count = await payload.count({
+        collection: 'posts',
+        where: { category: { equals: categoryId } },
+      })
+
       await page.goto(`${WEB_URL}/zh/updates`)
-      await expect(page.getByText('暂无内容')).toBeVisible()
+
+      if (count.totalDocs === 0) {
+        await expect(page.getByText('暂无内容')).toBeVisible()
+      } else {
+        await expect(page.locator('article').first()).toBeVisible()
+      }
     } finally {
       if (tempCategoryId) {
         await payload.delete({ collection: 'categories', id: tempCategoryId }).catch(() => undefined)
