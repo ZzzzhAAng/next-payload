@@ -692,3 +692,37 @@ Tailwind 4 CSS 变量配置直接在 `globals.css` 的 `@theme` 层内声明，�
 - `seo.canonical` 覆盖生效（/zh/solutions → example.com/…）；`seo_zh.noindex` 页面输出 `robots: noindex, nofollow`，同页 en 仍 index。
 - sitemap：11 条 URL、每条 3 个 hreflang，noindex 的 zh URL 被排除（只保留 en + x-default）。
 - llms.txt 输出栏目/文章/导航/联系（双语绝对 URL）；robots 含全部 AI 爬虫与 Sitemap 行；清空数据后 sitemap 空、llms.txt 回退为站点名。
+
+---
+
+## 十六、阶段 5 实施记录（2026-12-24）
+
+### 5-A 端点集成测试
+
+- 新增 `tests/int/sitemap.int.spec.ts`（3 tests）：`GET /api/sitemap-data` 只返回已发布 Page/Post（草稿不泄漏）、每个条目带 `updatedAt`、`noindex` 双语标记按 seo 字段透传、post 带 `category` slug。
+- 既有：`dto.int.spec.ts`（pages 端点 / site-settings 映射）、`content-model.int.spec.ts`（posts 详情+列表、categories、navigation）、`pages.int.spec.ts`（草稿/权限）。至此 7 个 DTO 端点都有集成测试覆盖。
+- `pnpm --filter @repo/cms test:int` → **30 tests passed**（5 files）。
+
+### 5-B 契约形状断言
+
+- 新增 `tests/int/contract.int.spec.ts`（8 tests）：逐一调用 7 个端点，递归断言响应 key 集合（PageDTO / PostDTO / PostSummaryDTO / PostListDTO / CategoryDTO / SeoDTO / MediaDTO / MenuItemDTO / NavigationDTO / SiteSettingsDTO / SocialLinksDTO / SitemapDataDTO / 8 种 block 的 key）。
+- key 数组用 `expectTypeOf<(typeof KEYS)[number]>().toEqualTypeOf<keyof XxxDTO>()` 与 `@repo/types` **编译期绑定**：类型加字段而断言没更新 → tsc 失败；端点多/少字段 → 运行时断言失败。
+- 新增脚本：`pnpm --filter @repo/cms test:contract`。
+
+### 5-C Playwright 发布闭环
+
+- `playwright.config.ts`：`webServer` 从单个改为数组——CMS（`pnpm dev`, 3000）与 Web（`pnpm --filter @repo/web dev`, 3001）；给两个 server 注入同一 `REVALIDATE_SECRET`（CI 没有 .env 时回退 `e2e-revalidate-secret`）、`WEB_URL`、`NEXT_PUBLIC_SITE_URL`。
+- 新增 `tests/e2e/publishing.e2e.spec.ts`（6 tests，serial）：
+  1. 草稿文章不公开（列表不含、详情 404、sitemap 不含）
+  2. 发布（`_status: published`）→ `/zh/news` 列表出现 → 详情 h1 + SEO `<title>` + JSON-LD NewsArticle → sitemap 含 zh/en URL
+  3. 改标题 → revalidate 生效 → 列表/详情立即显示新标题
+  4. 删除 → 列表消失、详情 404、sitemap 移除
+  5. 空栏目（无文章）→ 显示「暂无内容」空态
+  6. 不存在的 slug → HTTP 404
+- `pnpm --filter @repo/cms test:e2e` → **9 passed**（新增 6 + 原有 admin 3）。
+- 本机 Playwright 浏览器装在 `/tmp/pw-browsers`（沙箱不允许写 `~/Library/Caches`）：`PLAYWRIGHT_BROWSERS_PATH=/tmp/pw-browsers pnpm --filter @repo/cms test:e2e`。
+
+### 其他
+
+- README「内容 DTO API」章节更新为当前 7 个端点、路由约定、SEO/GEO 与测试说明。
+- 未覆盖：CMS 不可达时 web 的降级（`api.ts` 已有 try/catch → 空数据）没有 e2e（需要停掉 CMS 才能模拟）；缺图片/缺字段由「无 coverImage 的文章可正常渲染」间接覆盖。

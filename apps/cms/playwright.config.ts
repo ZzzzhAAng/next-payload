@@ -6,6 +6,9 @@ import { defineConfig, devices } from '@playwright/test'
  */
 import 'dotenv/config'
 
+const WEB_URL = process.env.WEB_URL ?? 'http://localhost:3001'
+const REVALIDATE_SECRET = process.env.REVALIDATE_SECRET ?? 'e2e-revalidate-secret'
+
 /**
  * See https://playwright.dev/docs/test-configuration.
  */
@@ -33,11 +36,24 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], channel: 'chromium' },
     },
   ],
-  webServer: {
-    command: 'pnpm dev',
-    reuseExistingServer: true,
-    // The CMS has no public frontend at "/", so probe a route that returns 200.
-    url: 'http://localhost:3000/admin',
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      command: 'pnpm dev',
+      reuseExistingServer: true,
+      // The CMS has no public frontend at "/", so probe a route that returns 200.
+      url: 'http://localhost:3000/admin',
+      timeout: 120_000,
+      env: { WEB_URL, REVALIDATE_SECRET },
+    },
+    {
+      command: 'pnpm --filter @repo/web dev',
+      reuseExistingServer: true,
+      url: `${WEB_URL}/zh`,
+      timeout: 120_000,
+      env: {
+        NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL ?? WEB_URL,
+        REVALIDATE_SECRET,
+      },
+    },
+  ],
 })

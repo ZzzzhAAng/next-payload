@@ -185,16 +185,27 @@ pnpm --filter @repo/cms exec playwright install chromium
 
 ## 内容 DTO API
 
-`apps/web` 通过下面两个端点读取内容，响应分别对应 `@repo/types` 的 `PageDTO` 与 `SiteSettingsDTO`：
+`apps/web` 读 CMS 只走下面的 DTO 端点（响应类型见 `packages/types/src/index.ts`，`apps/web/src/lib/api.ts` 是 web 侧唯一入口）：
 
 | 端点 | 响应 | 说明 |
 | --- | --- | --- |
 | `GET /api/pages/slug/:slug` | `PageDTO` | 只返回发布内容；已登录可用 `?draft=true` 读取草稿；不可见或不存在时返回 404 |
-| `GET /api/globals/site-settings/dto` | `SiteSettingsDTO` | 站点名 |
+| `GET /api/posts/slug/:slug` | `PostDTO` | 同上；`category` 带栏目 slug / 名称 |
+| `GET /api/posts/list?category=&page=&limit=` | `PostListDTO` | 已发布文章分页列表，按 publishedAt 倒序 |
+| `GET /api/categories/dto` | `CategoryDTO[]` | 全量栏目 + 已发布文章数 `count` |
+| `GET /api/globals/navigation/dto` | `NavigationDTO` | 两级导航树 |
+| `GET /api/globals/site-settings/dto` | `SiteSettingsDTO` | 站点设置（双语、联系方式、社交链接） |
+| `GET /api/sitemap-data` | `SitemapDataDTO` | sitemap 用：已发布 slug / updatedAt / 双语 noindex 标记 |
+
+`/api/posts/list` 与 `/api/categories/dto` 特意用子路径，避免覆盖 Payload 默认 REST 列表路由（后台 relationship 选择器依赖它）。
 
 `RichTextSectionBlockDTO.html` 已由 CMS 转换好；`MediaDTO.url` 已按请求 origin 补全为绝对地址。不要在 Web 侧再引入 Lexical 或 Payload 类型；`RichTextSection` 的编辑器禁用了无法转换为 HTML 的 relationship 节点。
 
-前台约定：`/` 读取 slug 为 `home` 的已发布页面（不存在时显示引导文案，不返回 404）；其他页面通过 `/<slug>` 访问，未命中或未发布时调用 `notFound()`。`apps/web/src/lib/api.ts` 是全仓库唯一请求 CMS 的地方。
+前台路由：默认语言 `zh`，内容在 `/<locale>/...`（`zh` | `en`）下，`/` 307 到 `/zh`。`/<locale>` 是 slug=home 的 page；其他页面走 `/<locale>/<slug...>`（catch-all，slug 可含 `/`，如 `solutions/ai-agent`）；信息发布列表/详情在 `/<locale>/news|insights|updates[/<slug>]`；草稿预览在 `/<locale>/preview?slug=&type=post|page`。不存在的页面/文章调用 `notFound()`（blocking route，返回 404）。
+
+SEO/GEO：`generateMetadata` 用 `seo_<locale>` 生成 title / description / canonical / hreflang / og，缺失时回落到内容标题与站点设置；`/sitemap.xml`、`/robots.txt`、`/llms.txt` 从 CMS 数据动态生成；文章页、栏目页带 JSON-LD。站点 origin 由 `NEXT_PUBLIC_SITE_URL` 提供。
+
+测试：`tests/int/contract.int.spec.ts` 断言所有 DTO 端点的响应形状与 `@repo/types` 一致（key 列表用 `expectTypeOf` 与类型绑定）；`tests/e2e/publishing.e2e.spec.ts` 覆盖 草稿→发布→前台可见→metadata/sitemap→修改后 revalidate→删除 的闭环。
 
 ## 扩展一个 Block
 
