@@ -6,7 +6,13 @@ import { cacheLife, cacheTag } from 'next/cache'
 const DEFAULT_CMS_API_URL = 'http://localhost:3000/api'
 
 const EMPTY_SITE_SETTINGS: SiteSettingsDTO = {
-  siteName: null,
+  siteName: { zh: '', en: '' },
+  siteDescription: { zh: null, en: null },
+  logoUrl: null,
+  email: null,
+  phone: null,
+  socialLinks: { twitter: null, linkedin: null, github: null },
+  footerCopyright: { zh: null, en: null },
 }
 
 const cmsAPIURL = () =>

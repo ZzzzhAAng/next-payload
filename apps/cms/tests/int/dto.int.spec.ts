@@ -73,13 +73,15 @@ describe('DTO mapping', () => {
     page = await payload.create({
       collection: 'pages',
       data: {
-        title: 'DTO page',
+        title_zh: 'DTO page',
+        title_en: 'DTO page (EN)',
         slug,
         _status: 'published',
-        content: [
+        content_zh: [
           { blockType: 'hero', heading: 'Hello DTO', subheading: 'Subtitle' },
           { blockType: 'richTextSection', richText },
         ],
+        content_en: [{ blockType: 'hero', heading: 'Hello DTO (EN)' }],
       },
     })
   })
@@ -94,14 +96,21 @@ describe('DTO mapping', () => {
     expect(dto.id).toBe(page.id)
     expect(dto.slug).toBe(slug)
     expect(dto._status).toBe('published')
-    expect(dto.content[0]).toEqual({
+    expect(dto.title).toEqual({ zh: 'DTO page', en: 'DTO page (EN)' })
+    expect(dto.content.zh[0]).toEqual({
       blockType: 'hero',
       heading: 'Hello DTO',
       subheading: 'Subtitle',
       image: null,
     })
+    expect(dto.content.en[0]).toEqual({
+      blockType: 'hero',
+      heading: 'Hello DTO (EN)',
+      subheading: null,
+      image: null,
+    })
 
-    const richTextBlock = dto.content[1]
+    const richTextBlock = dto.content.zh[1]
     expect(richTextBlock.blockType).toBe('richTextSection')
     if (richTextBlock.blockType === 'richTextSection') {
       expect(richTextBlock.html).toContain('<h2>Hello DTO</h2>')
@@ -149,10 +158,11 @@ describe('DTO mapping', () => {
     const mediaPage = await payload.create({
       collection: 'pages',
       data: {
-        title: 'DTO media page',
+        title_zh: 'DTO media page',
+        title_en: 'DTO media page (EN)',
         slug: `${slug}-media`,
         _status: 'published',
-        content: [
+        content_zh: [
           { blockType: 'mediaBlock', media: media.id, caption: 'Media caption' },
           {
             blockType: 'richTextSection',
@@ -183,7 +193,7 @@ describe('DTO mapping', () => {
     const found = await payload.findByID({ collection: 'pages', id: mediaPage.id, depth: 2 })
     const dto = toPageDTO(found, 'http://localhost:3000')
 
-    expect(dto.content[0]).toMatchObject({
+    expect(dto.content.zh[0]).toMatchObject({
       blockType: 'mediaBlock',
       media: {
         url: expect.stringMatching(/^http:\/\/localhost:3000\/api\/media\/file\//),
@@ -194,7 +204,7 @@ describe('DTO mapping', () => {
       caption: 'Media caption',
     })
 
-    const richTextBlock = dto.content[1]
+    const richTextBlock = dto.content.zh[1]
     expect(richTextBlock.blockType).toBe('richTextSection')
     if (richTextBlock.blockType === 'richTextSection') {
       expect(richTextBlock.html).toContain('<img')
@@ -209,11 +219,30 @@ describe('DTO mapping', () => {
   it('maps site settings to SiteSettingsDTO', () => {
     const settings = {
       id: 1,
-      siteName: 'Demo site',
+      siteName_zh: '演示站点',
+      siteName_en: 'Demo site',
+      siteDescription_zh: '中文描述',
+      siteDescription_en: 'English description',
+      logoUrl: 'https://cdn.example.com/logo.svg',
+      email: 'hello@example.com',
+      phone: null,
+      socialLinks: { twitter: 'https://twitter.com/example' },
+      footerCopyright_zh: null,
+      footerCopyright_en: null,
     } as unknown as SiteSetting
 
     expect(toSiteSettingsDTO(settings)).toEqual({
-      siteName: 'Demo site',
+      siteName: { zh: '演示站点', en: 'Demo site' },
+      siteDescription: { zh: '中文描述', en: 'English description' },
+      logoUrl: 'https://cdn.example.com/logo.svg',
+      email: 'hello@example.com',
+      phone: null,
+      socialLinks: {
+        twitter: 'https://twitter.com/example',
+        linkedin: null,
+        github: null,
+      },
+      footerCopyright: { zh: null, en: null },
     })
   })
 

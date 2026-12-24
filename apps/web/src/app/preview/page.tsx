@@ -4,6 +4,7 @@ import { Suspense } from 'react'
 
 import { Blocks } from '@/components/blocks'
 import { getDraftPage } from '@/lib/api'
+import { defaultLocale } from '@/lib/i18n'
 
 type PreviewSearchParams = Promise<Record<string, string | string[] | undefined>>
 
@@ -42,7 +43,7 @@ async function PreviewContent({ searchParams }: { searchParams: PreviewSearchPar
       <div className="border-b border-amber-200 bg-amber-50 px-6 py-2 text-center text-sm text-amber-800">
         草稿预览（{page._status}）
       </div>
-      <Blocks blocks={page.content} />
+      <Blocks blocks={page.content[defaultLocale]} />
     </>
   )
 }

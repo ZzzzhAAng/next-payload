@@ -1,16 +1,15 @@
 import type { CollectionConfig } from 'payload'
 
-import { Hero } from '../blocks/Hero'
-import { MediaBlock } from '../blocks/MediaBlock'
-import { RichTextSection } from '../blocks/RichTextSection'
+import { contentBlocks } from '../blocks'
 import { pagesBySlugEndpoint } from '../endpoints/pages'
+import { seoFields } from '../fields/seo'
 import { revalidateWeb } from '../utilities/revalidate'
 
 export const Pages: CollectionConfig = {
   slug: 'pages',
   admin: {
-    defaultColumns: ['title', 'slug', '_status', 'updatedAt'],
-    useAsTitle: 'title',
+    defaultColumns: ['title_zh', 'slug', '_status', 'updatedAt'],
+    useAsTitle: 'title_zh',
     // Preview relies on the CMS auth cookie being available on the web host
     // (localhost shares cookies across ports). Cross-domain preview is TODO.
     preview: (doc) => {
@@ -54,9 +53,21 @@ export const Pages: CollectionConfig = {
   },
   fields: [
     {
-      name: 'title',
-      type: 'text',
-      required: true,
+      type: 'row',
+      fields: [
+        {
+          name: 'title_zh',
+          type: 'text',
+          required: true,
+          label: '标题（中文）',
+        },
+        {
+          name: 'title_en',
+          type: 'text',
+          required: true,
+          label: 'Title (English)',
+        },
+      ],
     },
     {
       name: 'slug',
@@ -68,9 +79,28 @@ export const Pages: CollectionConfig = {
       },
     },
     {
-      name: 'content',
+      name: 'content_zh',
       type: 'blocks',
-      blocks: [Hero, RichTextSection, MediaBlock],
+      label: '页面内容（中文）',
+      blocks: contentBlocks,
+    },
+    {
+      name: 'content_en',
+      type: 'blocks',
+      label: 'Page content (English)',
+      blocks: contentBlocks,
+    },
+    {
+      name: 'seo_zh',
+      type: 'group',
+      label: 'SEO（中文）',
+      fields: seoFields,
+    },
+    {
+      name: 'seo_en',
+      type: 'group',
+      label: 'SEO (English)',
+      fields: seoFields,
     },
   ],
   versions: {

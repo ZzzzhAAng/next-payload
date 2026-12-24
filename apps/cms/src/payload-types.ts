@@ -70,6 +70,8 @@ export interface Config {
     users: User;
     media: Media;
     pages: Page;
+    posts: Post;
+    categories: Category;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -80,6 +82,8 @@ export interface Config {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
+    posts: PostsSelect<false> | PostsSelect<true>;
+    categories: CategoriesSelect<false> | CategoriesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -91,9 +95,11 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     'site-settings': SiteSetting;
+    navigation: Navigation;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    navigation: NavigationSelect<false> | NavigationSelect<true>;
   };
   locale: null;
   widgets: {
@@ -174,9 +180,81 @@ export interface Media {
  */
 export interface Page {
   id: number;
-  title: string;
+  title_zh: string;
+  title_en: string;
   slug: string;
-  content?: (HeroBlock | RichTextSectionBlock | MediaBlock)[] | null;
+  content_zh?:
+    | (
+        | HeroBlock
+        | RichTextSectionBlock
+        | MediaBlock
+        | VideoBlock
+        | CardGridBlock
+        | StatsBlock
+        | TestimonialBlock
+        | CtaBannerBlock
+        | ContactFormBlock
+        | PostListBlock
+      )[]
+    | null;
+  content_en?:
+    | (
+        | HeroBlock
+        | RichTextSectionBlock
+        | MediaBlock
+        | VideoBlock
+        | CardGridBlock
+        | StatsBlock
+        | TestimonialBlock
+        | CtaBannerBlock
+        | ContactFormBlock
+        | PostListBlock
+      )[]
+    | null;
+  seo_zh?: {
+    /**
+     * Meta title. Falls back to the content title when empty.
+     */
+    title?: string | null;
+    /**
+     * Meta description for search results and social previews.
+     */
+    description?: string | null;
+    /**
+     * Open Graph image. Falls back to the cover image in the web app.
+     */
+    ogImage?: (number | null) | Media;
+    /**
+     * Absolute canonical URL. Leave empty to use the page URL.
+     */
+    canonical?: string | null;
+    /**
+     * Ask search engines not to index this page.
+     */
+    noindex?: boolean | null;
+  };
+  seo_en?: {
+    /**
+     * Meta title. Falls back to the content title when empty.
+     */
+    title?: string | null;
+    /**
+     * Meta description for search results and social previews.
+     */
+    description?: string | null;
+    /**
+     * Open Graph image. Falls back to the cover image in the web app.
+     */
+    ogImage?: (number | null) | Media;
+    /**
+     * Absolute canonical URL. Leave empty to use the page URL.
+     */
+    canonical?: string | null;
+    /**
+     * Ask search engines not to index this page.
+     */
+    noindex?: boolean | null;
+  };
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -230,6 +308,222 @@ export interface MediaBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "VideoBlock".
+ */
+export interface VideoBlock {
+  mode: 'embed' | 'upload';
+  embedUrl?: string | null;
+  video?: (number | null) | Media;
+  poster?: (number | null) | Media;
+  caption?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'video';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CardGridBlock".
+ */
+export interface CardGridBlock {
+  cards?:
+    | {
+        icon?: (number | null) | Media;
+        title: string;
+        description?: string | null;
+        href?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'cardGrid';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "StatsBlock".
+ */
+export interface StatsBlock {
+  items?:
+    | {
+        /**
+         * Pre-formatted value, e.g. "8M +".
+         */
+        value: string;
+        label: string;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'stats';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TestimonialBlock".
+ */
+export interface TestimonialBlock {
+  quote: string;
+  author: string;
+  affiliation?: string | null;
+  avatar?: (number | null) | Media;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'testimonial';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CtaBannerBlock".
+ */
+export interface CtaBannerBlock {
+  heading: string;
+  subheading?: string | null;
+  buttonLabel: string;
+  buttonHref: string;
+  backgroundImage?: (number | null) | Media;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'ctaBanner';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ContactFormBlock".
+ */
+export interface ContactFormBlock {
+  heading: string;
+  description?: string | null;
+  buttonLabel: string;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'contactForm';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "PostListBlock".
+ */
+export interface PostListBlock {
+  heading?: string | null;
+  category?: (number | null) | Category;
+  limit?: number | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'postList';
+}
+/**
+ * 信息发布栏目（新闻发布 / 行业资讯 / 最新动态）。
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "categories".
+ */
+export interface Category {
+  id: number;
+  name_zh: string;
+  name_en: string;
+  /**
+   * URL 片段，如 news / insights / updates。
+   */
+  slug: string;
+  description_zh?: string | null;
+  description_en?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * 信息发布：新闻发布 / 行业资讯 / 最新动态。
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "posts".
+ */
+export interface Post {
+  id: number;
+  title_zh: string;
+  title_en: string;
+  slug: string;
+  category: number | Category;
+  publishedAt?: string | null;
+  /**
+   * 列表页与分享卡片使用的短摘要。
+   */
+  excerpt_zh?: string | null;
+  excerpt_en?: string | null;
+  coverImage?: (number | null) | Media;
+  content_zh?:
+    | (
+        | HeroBlock
+        | RichTextSectionBlock
+        | MediaBlock
+        | VideoBlock
+        | CardGridBlock
+        | StatsBlock
+        | TestimonialBlock
+        | CtaBannerBlock
+        | ContactFormBlock
+        | PostListBlock
+      )[]
+    | null;
+  content_en?:
+    | (
+        | HeroBlock
+        | RichTextSectionBlock
+        | MediaBlock
+        | VideoBlock
+        | CardGridBlock
+        | StatsBlock
+        | TestimonialBlock
+        | CtaBannerBlock
+        | ContactFormBlock
+        | PostListBlock
+      )[]
+    | null;
+  seo_zh?: {
+    /**
+     * Meta title. Falls back to the content title when empty.
+     */
+    title?: string | null;
+    /**
+     * Meta description for search results and social previews.
+     */
+    description?: string | null;
+    /**
+     * Open Graph image. Falls back to the cover image in the web app.
+     */
+    ogImage?: (number | null) | Media;
+    /**
+     * Absolute canonical URL. Leave empty to use the page URL.
+     */
+    canonical?: string | null;
+    /**
+     * Ask search engines not to index this page.
+     */
+    noindex?: boolean | null;
+  };
+  seo_en?: {
+    /**
+     * Meta title. Falls back to the content title when empty.
+     */
+    title?: string | null;
+    /**
+     * Meta description for search results and social previews.
+     */
+    description?: string | null;
+    /**
+     * Open Graph image. Falls back to the cover image in the web app.
+     */
+    ogImage?: (number | null) | Media;
+    /**
+     * Absolute canonical URL. Leave empty to use the page URL.
+     */
+    canonical?: string | null;
+    /**
+     * Ask search engines not to index this page.
+     */
+    noindex?: boolean | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -263,6 +557,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'pages';
         value: number | Page;
+      } | null)
+    | ({
+        relationTo: 'posts';
+        value: number | Post;
+      } | null)
+    | ({
+        relationTo: 'categories';
+        value: number | Category;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -352,14 +654,54 @@ export interface MediaSelect<T extends boolean = true> {
  * via the `definition` "pages_select".
  */
 export interface PagesSelect<T extends boolean = true> {
-  title?: T;
+  title_zh?: T;
+  title_en?: T;
   slug?: T;
-  content?:
+  content_zh?:
     | T
     | {
         hero?: T | HeroBlockSelect<T>;
         richTextSection?: T | RichTextSectionBlockSelect<T>;
         mediaBlock?: T | MediaBlockSelect<T>;
+        video?: T | VideoBlockSelect<T>;
+        cardGrid?: T | CardGridBlockSelect<T>;
+        stats?: T | StatsBlockSelect<T>;
+        testimonial?: T | TestimonialBlockSelect<T>;
+        ctaBanner?: T | CtaBannerBlockSelect<T>;
+        contactForm?: T | ContactFormBlockSelect<T>;
+        postList?: T | PostListBlockSelect<T>;
+      };
+  content_en?:
+    | T
+    | {
+        hero?: T | HeroBlockSelect<T>;
+        richTextSection?: T | RichTextSectionBlockSelect<T>;
+        mediaBlock?: T | MediaBlockSelect<T>;
+        video?: T | VideoBlockSelect<T>;
+        cardGrid?: T | CardGridBlockSelect<T>;
+        stats?: T | StatsBlockSelect<T>;
+        testimonial?: T | TestimonialBlockSelect<T>;
+        ctaBanner?: T | CtaBannerBlockSelect<T>;
+        contactForm?: T | ContactFormBlockSelect<T>;
+        postList?: T | PostListBlockSelect<T>;
+      };
+  seo_zh?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        ogImage?: T;
+        canonical?: T;
+        noindex?: T;
+      };
+  seo_en?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        ogImage?: T;
+        canonical?: T;
+        noindex?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -394,6 +736,174 @@ export interface MediaBlockSelect<T extends boolean = true> {
   caption?: T;
   id?: T;
   blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "VideoBlock_select".
+ */
+export interface VideoBlockSelect<T extends boolean = true> {
+  mode?: T;
+  embedUrl?: T;
+  video?: T;
+  poster?: T;
+  caption?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CardGridBlock_select".
+ */
+export interface CardGridBlockSelect<T extends boolean = true> {
+  cards?:
+    | T
+    | {
+        icon?: T;
+        title?: T;
+        description?: T;
+        href?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "StatsBlock_select".
+ */
+export interface StatsBlockSelect<T extends boolean = true> {
+  items?:
+    | T
+    | {
+        value?: T;
+        label?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TestimonialBlock_select".
+ */
+export interface TestimonialBlockSelect<T extends boolean = true> {
+  quote?: T;
+  author?: T;
+  affiliation?: T;
+  avatar?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CtaBannerBlock_select".
+ */
+export interface CtaBannerBlockSelect<T extends boolean = true> {
+  heading?: T;
+  subheading?: T;
+  buttonLabel?: T;
+  buttonHref?: T;
+  backgroundImage?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ContactFormBlock_select".
+ */
+export interface ContactFormBlockSelect<T extends boolean = true> {
+  heading?: T;
+  description?: T;
+  buttonLabel?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "PostListBlock_select".
+ */
+export interface PostListBlockSelect<T extends boolean = true> {
+  heading?: T;
+  category?: T;
+  limit?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "posts_select".
+ */
+export interface PostsSelect<T extends boolean = true> {
+  title_zh?: T;
+  title_en?: T;
+  slug?: T;
+  category?: T;
+  publishedAt?: T;
+  excerpt_zh?: T;
+  excerpt_en?: T;
+  coverImage?: T;
+  content_zh?:
+    | T
+    | {
+        hero?: T | HeroBlockSelect<T>;
+        richTextSection?: T | RichTextSectionBlockSelect<T>;
+        mediaBlock?: T | MediaBlockSelect<T>;
+        video?: T | VideoBlockSelect<T>;
+        cardGrid?: T | CardGridBlockSelect<T>;
+        stats?: T | StatsBlockSelect<T>;
+        testimonial?: T | TestimonialBlockSelect<T>;
+        ctaBanner?: T | CtaBannerBlockSelect<T>;
+        contactForm?: T | ContactFormBlockSelect<T>;
+        postList?: T | PostListBlockSelect<T>;
+      };
+  content_en?:
+    | T
+    | {
+        hero?: T | HeroBlockSelect<T>;
+        richTextSection?: T | RichTextSectionBlockSelect<T>;
+        mediaBlock?: T | MediaBlockSelect<T>;
+        video?: T | VideoBlockSelect<T>;
+        cardGrid?: T | CardGridBlockSelect<T>;
+        stats?: T | StatsBlockSelect<T>;
+        testimonial?: T | TestimonialBlockSelect<T>;
+        ctaBanner?: T | CtaBannerBlockSelect<T>;
+        contactForm?: T | ContactFormBlockSelect<T>;
+        postList?: T | PostListBlockSelect<T>;
+      };
+  seo_zh?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        ogImage?: T;
+        canonical?: T;
+        noindex?: T;
+      };
+  seo_en?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        ogImage?: T;
+        canonical?: T;
+        noindex?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "categories_select".
+ */
+export interface CategoriesSelect<T extends boolean = true> {
+  name_zh?: T;
+  name_en?: T;
+  slug?: T;
+  description_zh?: T;
+  description_en?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -441,7 +951,56 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
  */
 export interface SiteSetting {
   id: number;
-  siteName: string;
+  siteName_zh: string;
+  siteName_en: string;
+  siteDescription_zh?: string | null;
+  siteDescription_en?: string | null;
+  /**
+   * Absolute URL of the logo (currently the existing CDN asset).
+   */
+  logoUrl?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  socialLinks?: {
+    twitter?: string | null;
+    linkedin?: string | null;
+    github?: string | null;
+  };
+  footerCopyright_zh?: string | null;
+  footerCopyright_en?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "navigation".
+ */
+export interface Navigation {
+  id: number;
+  items?:
+    | {
+        label_zh: string;
+        label_en: string;
+        /**
+         * 站内路径不含语言前缀，如 /solutions 或 /news；外链写完整 URL。
+         */
+        href: string;
+        external?: boolean | null;
+        children?:
+          | {
+              label_zh: string;
+              label_en: string;
+              /**
+               * 站内路径不含语言前缀，如 /solutions 或 /news；外链写完整 URL。
+               */
+              href: string;
+              external?: boolean | null;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -450,7 +1009,49 @@ export interface SiteSetting {
  * via the `definition` "site-settings_select".
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
-  siteName?: T;
+  siteName_zh?: T;
+  siteName_en?: T;
+  siteDescription_zh?: T;
+  siteDescription_en?: T;
+  logoUrl?: T;
+  email?: T;
+  phone?: T;
+  socialLinks?:
+    | T
+    | {
+        twitter?: T;
+        linkedin?: T;
+        github?: T;
+      };
+  footerCopyright_zh?: T;
+  footerCopyright_en?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "navigation_select".
+ */
+export interface NavigationSelect<T extends boolean = true> {
+  items?:
+    | T
+    | {
+        label_zh?: T;
+        label_en?: T;
+        href?: T;
+        external?: T;
+        children?:
+          | T
+          | {
+              label_zh?: T;
+              label_en?: T;
+              href?: T;
+              external?: T;
+              id?: T;
+            };
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

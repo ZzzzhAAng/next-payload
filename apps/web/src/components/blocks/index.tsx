@@ -12,6 +12,15 @@ export function BlockRenderer({ block }: { block: BlockDTO }) {
       return <RichTextSectionBlock block={block} />
     case 'mediaBlock':
       return <MediaBlock block={block} />
+    // Block renderers for the new content model land in stage 3 (see PLAN.md).
+    case 'video':
+    case 'cardGrid':
+    case 'stats':
+    case 'testimonial':
+    case 'ctaBanner':
+    case 'contactForm':
+    case 'postList':
+      return null
     default: {
       const exhaustiveCheck: never = block
       void exhaustiveCheck

@@ -1,0 +1,628 @@
+# SpatialVerse 新站建设规划文档
+
+> 版本：v1.0 · 2026-12-24  
+> 技术栈：Next.js 16 (apps/web) + Payload CMS 3 (apps/cms) + PostgreSQL  
+> 决策已确认：Logo 复用 CDN、信息发布三路径独立、双语 URL 路径前缀方案
+
+---
+
+## 一、已确认的决策
+
+| 决策项 | 结论 |
+|--------|------|
+| Logo 来源 | 复用 `//qhstaticssl.kujiale.com` CDN 地址，不内嵌本地资产 |
+| 信息发布 URL | 三条独立路径：`/news`、`/insights`、`/updates` |
+| 双语策略 | URL 路径前缀：`/zh/...`（中文）、`/en/...`（英文） |
+| 默认语言 | `/` 重定向至 `/zh`，不设无前缀的"主站" |
+| CMS 内容语言 | 每个 Page / Post 在同一条目内维护中英两套字段 |
+
+---
+
+## 二、站点结构与 URL 映射
+
+### 2.1 迁移自原站的页面
+
+| 中文名 | `/zh/` 路径 | `/en/` 路径 | CMS 类型 |
+|--------|-------------|-------------|----------|
+| 首页 | `/zh` | `/en` | Page (slug: home) |
+| 解决方案总览 | `/zh/solutions` | `/en/solutions` | Page |
+| ↳ 智能体感知 | `/zh/solutions/ai-agent` | `/en/solutions/ai-agent` | Page |
+| ↳ AIGC | `/zh/solutions/aigc` | `/en/solutions/aigc` | Page |
+| ↳ 机器人仿真 | `/zh/solutions/robotic-simulation` | `/en/solutions/robotic-simulation` | Page |
+| ↳ 产品可视化推广 | `/zh/solutions/product-visualization` | `/en/solutions/product-visualization` | Page |
+| ↳ XR | `/zh/solutions/xr` | `/en/solutions/xr` | Page |
+| 核心能力 | `/zh/core-competency` | `/en/core-competency` | Page |
+| ↳ 学术研究 | `/zh/core-competency/papers` | `/en/core-competency/papers` | Page |
+| 关于我们 | `/zh/about` | `/en/about` | Page |
+
+### 2.2 新增信息发布页面
+
+| 中文名 | `/zh/` 路径 | `/en/` 路径 | CMS 类型 |
+|--------|-------------|-------------|----------|
+| 新闻发布（列表） | `/zh/news` | `/en/news` | 自动生成 |
+| 新闻发布（详情） | `/zh/news/[slug]` | `/en/news/[slug]` | Post (category: news) |
+| 行业资讯（列表） | `/zh/insights` | `/en/insights` | 自动生成 |
+| 行业资讯（详情） | `/zh/insights/[slug]` | `/en/insights/[slug]` | Post (category: insights) |
+| 最新动态（列表） | `/zh/updates` | `/en/updates` | 自动生成 |
+| 最新动态（详情） | `/zh/updates/[slug]` | `/en/updates/[slug]` | Post (category: updates) |
+
+### 2.3 SEO 辅助路由
+
+| 路径 | 说明 |
+|------|------|
+| `/sitemap.xml` | 动态生成，包含所有语言版本 |
+| `/robots.txt` | 允许 AI 爬虫，指向 sitemap |
+| `/llms.txt` | GEO 专用，纯文本站点摘要 |
+
+---
+
+## 三、前端目录结构（apps/web/src/）
+
+```
+app/
+  layout.tsx                       ← 根布局，只含 <html>/<body>，无导航
+  page.tsx                         ← redirect → /zh
+  sitemap.ts                       ← 动态 sitemap
+  robots.ts                        ← robots.txt
+  llms.txt/
+    route.ts                       ← GEO 纯文本路由
+  api/
+    revalidate/route.ts            ← 现有，保持不变
+
+  [locale]/                        ← locale: zh | en
+    layout.tsx                     ← 语言 shell：导航 + footer，读 Navigation & SiteSettings
+    page.tsx                       ← 首页 (slug: home)
+    [slug]/
+      page.tsx                     ← 通用页面（solutions/* / about / core-competency/*）
+    news/
+      page.tsx                     ← 新闻列表，支持 ?page= 分页
+      [slug]/page.tsx              ← 新闻详情
+    insights/
+      page.tsx                     ← 行业资讯列表
+      [slug]/page.tsx              ← 行业资讯详情
+    updates/
+      page.tsx                     ← 最新动态列表
+      [slug]/page.tsx              ← 最新动态详情
+    preview/
+      page.tsx                     ← 草稿预览（现有，扩展支持 Post 预览）
+
+components/
+  blocks/
+    HeroBlock.tsx                  ← 现有，扩展双语字段
+    RichTextSectionBlock.tsx       ← 现有
+    MediaBlock.tsx                 ← 现有
+    VideoBlock.tsx                 ← 新增：上传视频 + 外链 embed
+    CardGridBlock.tsx              ← 新增：解决方案/功能卡片网格
+    StatsBlock.tsx                 ← 新增：数字统计列表（8M+ / 300K+…）
+    TestimonialBlock.tsx           ← 新增：客户证言
+    CtaBannerBlock.tsx             ← 新增：全宽 CTA 区块
+    ContactFormBlock.tsx           ← 新增：联系表单（触发弹窗）
+    PostListBlock.tsx              ← 新增：文章卡片列表（供首页预览用）
+    index.tsx                      ← 现有，扩展 switch 分支
+  nav/
+    Header.tsx                     ← 读 Navigation global，含语言切换
+    Footer.tsx                     ← 读 SiteSettings global
+  post/
+    PostCard.tsx                   ← 文章卡片（列表页用）
+    PostMeta.tsx                   ← 作者/日期/分类标签
+    RelatedPosts.tsx               ← 相关阅读
+  seo/
+    JsonLd.tsx                     ← 结构化数据注入组件
+
+lib/
+  api.ts                           ← 现有 + 新增 getPosts / getPost / getCategories / getNavigation
+  i18n.ts                          ← 语言工具函数（locale 类型、label 映射）
+```
+
+---
+
+## 四、CMS 目录结构（apps/cms/src/）
+
+### 4.1 新增集合
+
+```
+collections/
+  Users.ts          ← 现有
+  Media.ts          ← 现有
+  Pages.ts          ← 现有，扩展双语字段 + seo 字段组
+  Posts.ts          ← 新增
+  Categories.ts     ← 新增
+```
+
+### 4.2 新增 Global
+
+```
+globals/
+  SiteSettings.ts   ← 现有，扩展：社交链接、footer 文案、联系信息（中英两份）
+  Navigation.ts     ← 新增：导航树
+```
+
+### 4.3 新增 Blocks
+
+```
+blocks/
+  Hero.ts                ← 现有，扩展双语字段
+  RichTextSection.ts     ← 现有
+  MediaBlock.ts          ← 现有
+  VideoBlock.ts          ← 新增
+  CardGridBlock.ts       ← 新增
+  StatsBlock.ts          ← 新增
+  TestimonialBlock.ts    ← 新增
+  CtaBannerBlock.ts      ← 新增
+  ContactFormBlock.ts    ← 新增
+  PostListBlock.ts       ← 新增
+```
+
+### 4.4 新增端点
+
+```
+endpoints/
+  dto.ts              ← 现有，新增 toPostDTO / toCategoryDTO / toNavigationDTO / toSeoDTO
+  pages.ts            ← 现有，扩展支持 locale 参数
+  posts.ts            ← 新增：slug 详情 + 分页列表
+  categories.ts       ← 新增：全量分类列表
+  siteSettings.ts     ← 现有，扩展双语字段
+  navigation.ts       ← 新增
+```
+
+---
+
+## 五、数据模型设计
+
+### 5.1 共享类型（packages/types/src/index.ts）
+
+```typescript
+// 新增：SEO 字段
+type SeoDTO = {
+  title: string | null
+  description: string | null
+  ogImage: MediaDTO | null
+  canonical: string | null
+  noindex: boolean
+}
+
+// 新增：导航节点
+type MenuItemDTO = {
+  id: string | null
+  label: { zh: string; en: string }
+  href: string
+  external: boolean
+  children: MenuItemDTO[]
+}
+
+type NavigationDTO = {
+  items: MenuItemDTO[]
+}
+
+// 新增：文章分类
+type CategoryDTO = {
+  id: number
+  slug: 'news' | 'insights' | 'updates' | string
+  name: { zh: string; en: string }
+  description: { zh: string | null; en: string | null }
+  count?: number   // 仅 /api/categories/dto 返回
+}
+
+// 新增：文章
+type PostDTO = {
+  id: number
+  slug: string
+  category: CategoryDTO | null
+  title: { zh: string; en: string }
+  excerpt: { zh: string | null; en: string | null }
+  coverImage: MediaDTO | null
+  content: { zh: BlockDTO[]; en: BlockDTO[] }
+  seo: { zh: SeoDTO; en: SeoDTO }
+  _status: PageStatus
+  publishedAt: string | null
+  updatedAt: string
+}
+
+// 新增：文章列表响应
+type PostListDTO = {
+  docs: PostSummaryDTO[]
+  totalPages: number
+  page: number
+  totalDocs: number
+}
+
+type PostSummaryDTO = Pick<PostDTO, 'id' | 'slug' | 'category' | 'title' | 'excerpt' | 'coverImage' | 'publishedAt'>
+
+// 扩展现有 PageDTO
+type PageDTO = {
+  id: number
+  title: { zh: string; en: string }   // 由 string 改为双语对象
+  slug: string
+  _status: PageStatus
+  content: { zh: BlockDTO[]; en: BlockDTO[] }
+  seo: { zh: SeoDTO; en: SeoDTO }
+}
+
+// 扩展现有 SiteSettingsDTO
+type SiteSettingsDTO = {
+  siteName: { zh: string; en: string }
+  siteDescription: { zh: string | null; en: string | null }
+  logoUrl: string | null
+  email: string | null
+  phone: string | null
+  socialLinks: { twitter: string | null; linkedin: string | null; github: string | null }
+  footerCopyright: { zh: string | null; en: string | null }
+}
+
+// 新增 Block types
+// 注意：块内容按语言分别存储（content_zh / content_en），所以 block 内文案
+// 是单语字符串，不再包一层 { zh, en }。最终契约以 packages/types/src/index.ts 为准。
+type VideoBlockDTO = {
+  blockType: 'video'
+  mode: 'upload' | 'embed'
+  src: string | null        // 上传时为 MediaDTO.url，embed 时为外链
+  poster: MediaDTO | null
+  caption: string | null
+}
+
+type CardGridBlockDTO = {
+  blockType: 'cardGrid'
+  cards: Array<{
+    icon: MediaDTO | null
+    title: string
+    description: string | null
+    href: string | null
+  }>
+}
+
+type StatsBlockDTO = {
+  blockType: 'stats'
+  items: Array<{
+    value: string            // "8M +"
+    label: string
+  }>
+}
+
+type TestimonialBlockDTO = {
+  blockType: 'testimonial'
+  quote: string
+  author: string
+  affiliation: string | null
+  avatar: MediaDTO | null
+}
+
+type CtaBannerBlockDTO = {
+  blockType: 'ctaBanner'
+  heading: string
+  subheading: string | null
+  buttonLabel: string
+  buttonHref: string
+  backgroundImage: MediaDTO | null
+}
+
+type PostListBlockDTO = {
+  blockType: 'postList'
+  category: string | null   // Category slug（关系字段，栏目可后台增删）
+  limit: number
+  heading: string | null
+}
+
+type ContactFormBlockDTO = {
+  blockType: 'contactForm'
+  heading: string
+  description: string | null
+  buttonLabel: string
+}
+```
+
+### 5.2 Pages 集合字段变化
+
+现有 `title`（单一 text）和 `content`（blocks）改为双语组结构：
+
+```
+title_zh / title_en        — text, required
+slug                       — text, unique（不分语言，唯一标识）
+content_zh                 — blocks（全套 block 类型）
+content_en                 — blocks（全套 block 类型）
+seo                        — group
+  ↳ zh / en 各一组：title / description / ogImage / canonical / noindex
+```
+
+### 5.3 Posts 集合字段
+
+```
+title_zh / title_en        — text, required
+slug                       — text, unique
+category                   — relationship → Categories, required
+excerpt_zh / excerpt_en    — text（150 字以内）
+coverImage                 — upload → Media
+content_zh / content_en    — blocks
+seo                        — group（同 Pages）
+publishedAt                — date（版本发布时自动填入）
+versions: { drafts: true }
+```
+
+### 5.4 Navigation Global 字段
+
+```
+items                      — array
+  ↳ label_zh / label_en   — text
+  ↳ href                  — text（相对路径，不含 /zh 或 /en 前缀）
+  ↳ external              — checkbox
+  ↳ children              — array（同结构，二级菜单）
+```
+
+---
+
+## 六、前后端接口清单
+
+所有端点均挂载在 Payload 自定义端点上，遵循现有 DTO 契约模式。
+
+| 方法 | 路径 | 说明 | 缓存 Tag |
+|------|------|------|----------|
+| GET | `/api/pages/slug/:slug` | 页面详情（现有，扩展 seo + 双语） | `pages`, `page:{id}` |
+| GET | `/api/globals/site-settings/dto` | 站点设置（现有，扩展字段） | `site-settings` |
+| GET | `/api/globals/navigation/dto` | 导航菜单 | `navigation` |
+| GET | `/api/posts/slug/:slug` | 文章详情 | `posts`, `post:{id}` |
+| GET | `/api/posts/list?category=&page=&limit=` | 文章分页列表 | `posts`, `posts:category:{slug}` |
+| GET | `/api/categories/dto` | 全量分类（含 count） | `categories` |
+
+> 实现偏差：列表端点不使用 `/api/posts` 与 `/api/categories` 根路径，避免覆盖
+> Payload 默认 REST 路由（后台 relationship 选择器依赖它）。列表路径 `/list`，
+> 分类路径 `/dto`；其它路径与上表一致。
+
+Revalidate 策略（现有 `revalidateWeb` 工具复用）：
+
+| 触发 | 失效 Tag |
+|------|---------|
+| Page 保存/删除 | `pages`, `page:{id}` |
+| Post 保存/删除 | `posts`, `post:{id}`, `posts:category:{category.slug}` |
+| Category 保存/删除 | `categories`, `posts:category:{slug}` |
+| Navigation 保存 | `navigation` |
+| SiteSettings 保存 | `site-settings` |
+
+---
+
+## 七、SEO / GEO 配置
+
+### 7.1 页面级 metadata（Next.js generateMetadata）
+
+每个路由从 DTO 的 `seo[locale]` 字段读取，缺失时用站点级默认值兜底：
+
+```
+title          → seo.title ?? `${page.title[locale]} | SpatialVerse`
+description    → seo.description ?? settings.siteDescription[locale]
+canonical      → seo.canonical ?? 当前 URL
+openGraph      → ogImage + title + description
+alternates     → hreflang: zh → /zh/..., en → /en/..., x-default → /zh/...
+robots         → seo.noindex ? 'noindex' : 'index,follow'
+```
+
+### 7.2 JSON-LD 结构化数据
+
+| 页面 | Schema 类型 |
+|------|------------|
+| 首页 | `Organization` + `WebSite` |
+| 文章详情 | `NewsArticle` + `BreadcrumbList` |
+| 所有页面 | `BreadcrumbList` |
+
+### 7.3 sitemap.ts 输出格式
+
+```xml
+<url>
+  <loc>https://spatial-verse.com/zh/news/article-slug</loc>
+  <lastmod>2026-12-24</lastmod>
+  <xhtml:link rel="alternate" hreflang="zh" href=".../zh/..." />
+  <xhtml:link rel="alternate" hreflang="en" href=".../en/..." />
+  <xhtml:link rel="alternate" hreflang="x-default" href=".../zh/..." />
+</url>
+```
+
+### 7.4 robots.ts
+
+```
+User-agent: *
+Allow: /
+User-agent: GPTBot
+Allow: /
+User-agent: Claude-Web
+Allow: /
+User-agent: Googlebot
+Allow: /
+Sitemap: https://spatial-verse.com/sitemap.xml
+```
+
+### 7.5 llms.txt（GEO 专用）
+
+```
+# SpatialVerse
+
+> 群核科技旗下 Koolab 实验室提供的 3D 室内数据与仿真生态平台。
+
+## 核心产品
+- 合成 2D/3D 数据集服务
+- 物理仿真环境数据库
+- AIGC 训练数据资源
+
+## 应用领域
+智能体感知 · AIGC · 机器人仿真 · 产品可视化 · XR
+
+## 联系
+- contact@spatial-verse.com
+- +1 (213) 465-0013
+
+## 内容链接
+- 新闻发布: https://spatial-verse.com/zh/news
+- 行业资讯: https://spatial-verse.com/zh/insights
+- 最新动态: https://spatial-verse.com/zh/updates
+- 关于我们: https://spatial-verse.com/zh/about
+```
+
+---
+
+## 八、设计 Token（从原站 CSS 提取，完整）
+
+```css
+/* 字体 */
+--font-heading: 'Space Grotesk', sans-serif;   /* 标题 700/800/900 */
+--font-body:    'Inter', sans-serif;            /* 正文 400/500/600 */
+
+/* 中性色 */
+--color-bg:        #f8faff;
+--color-surface:   #fdfdfd;
+--color-border:    #ececee;
+--color-text:      #0f172a;
+--color-text-dark: #17181c;
+--color-text-muted:#475569;
+--color-text-soft: #64748b;
+
+/* 主色 / 强调 */
+--color-accent:    #7c3aed;                    /* 紫色 CTA */
+--color-accent-2:  #5b54f5;                    /* section label */
+--color-cta-grad:  linear-gradient(135deg, #6e5bff, #7c5cff 45%, #5d8aff);
+--color-btn-grad:  linear-gradient(135deg, #a855f7, #7c3aed 45%, #4f46e5);
+
+/* 语义色 */
+--color-error:     #c62828;
+--color-nav-hover: #312e81;
+
+/* 圆角 */
+--radius-sm: 8px;
+--radius-md: 20px;
+--radius-lg: 28px;
+--radius-pill: 24px;
+
+/* 阴影 */
+--shadow-card:   0 10px 28px rgba(124, 92, 255, 0.18);
+--shadow-dialog: 0 24px 48px rgba(15, 23, 42, 0.12);
+```
+
+Tailwind 4 CSS 变量配置直接在 `globals.css` 的 `@theme` 层内声明，所有组件引用 token 名而不写死颜色值。
+
+---
+
+## 九、执行阶段与顺序
+
+```
+阶段 1   内容模型与类型契约
+  1-A  扩展 packages/types/src/index.ts（新增所有 DTO 类型）
+  1-B  新增 cms/collections/Categories.ts
+  1-C  新增 cms/collections/Posts.ts
+  1-D  新增 cms/globals/Navigation.ts
+  1-E  扩展 cms/collections/Pages.ts（双语 + seo 字段）
+  1-F  扩展 cms/globals/SiteSettings.ts（双语 + 扩展字段）
+  1-G  新增所有 cms/blocks/*.ts
+  1-H  扩展 cms/endpoints/dto.ts
+  1-I  新增 cms/endpoints/posts.ts / categories.ts / navigation.ts
+  1-J  更新 cms/payload.config.ts 注册新集合和 global
+
+阶段 2   前端数据层
+  2-A  扩展 web/lib/api.ts（新增 getPosts / getPost / getCategories / getNavigation）
+  2-B  新增 web/lib/i18n.ts
+
+阶段 3   前端组件与页面
+  3-A  新增所有 web/components/blocks/*.tsx
+  3-B  新增 web/components/nav/Header.tsx + Footer.tsx
+  3-C  新增 web/components/post/*.tsx
+  3-D  新增 web/components/seo/JsonLd.tsx
+  3-E  重写 web/app/layout.tsx（根布局）
+  3-F  新增 web/app/[locale]/layout.tsx（语言 shell）
+  3-G  新增 web/app/[locale]/page.tsx（首页）
+  3-H  新增 web/app/[locale]/[slug]/page.tsx（通用页面）
+  3-I  新增 web/app/[locale]/news / insights / updates 路由组
+
+阶段 4   SEO / GEO
+  4-A  各路由加 generateMetadata
+  4-B  web/app/sitemap.ts
+  4-C  web/app/robots.ts
+  4-D  web/app/llms.txt/route.ts
+  4-E  JsonLd 组件接入各页面
+
+阶段 5   测试
+  5-A  每个端点一个集成测试（cms/tests/int/）
+  5-B  契约形状断言脚本（对照 @repo/types 自动校验）
+  5-C  Playwright e2e：发布闭环 + sitemap + revalidate 验证
+```
+
+---
+
+## 十、文件改动总览
+
+### 新建文件（32 个）
+
+**packages/**
+- `packages/types/src/index.ts`（扩展）
+
+**apps/cms/src/**
+- `collections/Posts.ts`
+- `collections/Categories.ts`
+- `globals/Navigation.ts`
+- `blocks/VideoBlock.ts`
+- `blocks/CardGridBlock.ts`
+- `blocks/StatsBlock.ts`
+- `blocks/TestimonialBlock.ts`
+- `blocks/CtaBannerBlock.ts`
+- `blocks/ContactFormBlock.ts`
+- `blocks/PostListBlock.ts`
+- `endpoints/posts.ts`
+- `endpoints/categories.ts`
+- `endpoints/navigation.ts`
+
+**apps/web/src/**
+- `lib/i18n.ts`
+- `components/blocks/VideoBlock.tsx`
+- `components/blocks/CardGridBlock.tsx`
+- `components/blocks/StatsBlock.tsx`
+- `components/blocks/TestimonialBlock.tsx`
+- `components/blocks/CtaBannerBlock.tsx`
+- `components/blocks/ContactFormBlock.tsx`
+- `components/blocks/PostListBlock.tsx`
+- `components/nav/Header.tsx`
+- `components/nav/Footer.tsx`
+- `components/post/PostCard.tsx`
+- `components/post/PostMeta.tsx`
+- `components/post/RelatedPosts.tsx`
+- `components/seo/JsonLd.tsx`
+- `app/[locale]/layout.tsx`
+- `app/[locale]/page.tsx`
+- `app/[locale]/news/page.tsx` + `[slug]/page.tsx`
+- `app/[locale]/insights/page.tsx` + `[slug]/page.tsx`
+- `app/[locale]/updates/page.tsx` + `[slug]/page.tsx`
+- `app/sitemap.ts`
+- `app/robots.ts`
+- `app/llms.txt/route.ts`
+
+### 改动现有文件（8 个）
+
+- `packages/types/src/index.ts`
+- `apps/cms/src/collections/Pages.ts`
+- `apps/cms/src/globals/SiteSettings.ts`
+- `apps/cms/src/blocks/Hero.ts`（双语字段）
+- `apps/cms/src/endpoints/dto.ts`
+- `apps/cms/src/payload.config.ts`
+- `apps/web/src/lib/api.ts`
+- `apps/web/src/app/layout.tsx`
+- `apps/web/src/components/blocks/index.tsx`
+
+---
+
+## 十一、约定与规则
+
+1. **契约先行**：每个新端点必须先在 `@repo/types` 定义 DTO 类型，再写 CMS 映射，再写前端消费。类型文件是两端的合同，不允许绕过。
+2. **locale 不进 slug**：CMS 里的 slug 是语言无关的唯一标识（如 `about`），语言由路由前缀 `/zh`/`/en` 区分，DTO 返回双语内容，前端按 `locale` 参数选取。
+3. **内容按语言分块**：双语内容用 `content_zh` / `content_en` 两组 blocks 存储，block 内的文案是单语字符串；媒体字段（图片、视频）不分语言共用。页级/文章级文案字段（title、excerpt、seo 等）用 `_zh` / `_en` 后缀。
+4. **revalidate 粒度**：Post 级别的 tag 格式固定为 `post:{id}`，列表级别为 `posts:category:{slug}`，改动 Post 同时失效两者。
+5. **SEO 默认值兜底层次**：`seo[locale].title` → `title[locale] + " | SpatialVerse"` → 站点级 `siteDescription[locale]`，三层，任何一层缺失自动降级。
+6. **联系表单**：前端 `ContactFormBlock` 触发弹窗，提交逻辑调用 CMS 的 `/api/contact-submissions` 端点（或直接用第三方服务），本期规划内但表单后端处理可后续迭代。
+
+---
+
+## 十二、阶段 1 实施记录（2026-12-24）
+
+已完成：
+
+- `packages/types/src/index.ts` 扩展：双语类型、SeoDTO、7 个新 block DTO、CategoryDTO、PostDTO / PostSummaryDTO / PostListDTO、MenuItemDTO / NavigationDTO、SiteSettingsDTO。
+- CMS 集合：新增 `Posts`、`Categories`；扩展 `Pages`（title_zh/en、content_zh/en、seo_zh/en）与 `SiteSettings`（双语 + logoUrl / email / phone / socialLinks / footerCopyright）。
+- 新增 global：`Navigation`（items + 二级 children，中英标签）。
+- 新增 blocks：`VideoBlock`、`CardGridBlock`、`StatsBlock`、`TestimonialBlock`、`CtaBannerBlock`、`ContactFormBlock`、`PostListBlock`；`blocks/index.ts` 汇总为 `contentBlocks`。
+- 新增端点：`GET /api/posts/slug/:slug`、`GET /api/posts/list?category=&page=&limit=`、`GET /api/categories/dto`、`GET /api/globals/navigation/dto`；`dto.ts` 增加 `toSeoDTO` / `toPostDTO` / `toPostSummaryDTO` / `toCategoryDTO` / `toNavigationDTO`。
+- 新增 migration `20261224_083405_stage1_content_model`（已在空库上验证可跑通）。
+- 测试：更新既有 Pages/DTO 测试；新增 `content-model.int.spec.ts` 覆盖新 block 映射、posts 端点、分类计数、导航 DTO。
+- web 最小适配（阶段 2/3 前的过渡）：`lib/i18n.ts` 的 `defaultLocale='zh'` 用于现有路由；新 block 渲染器暂为 null（阶段 3 实现）；`EMPTY_SITE_SETTINGS` 补齐新字段。
+
+遗留：block 专属前端组件、`[locale]` 路由、列表页/详情页、SEO/GEO 输出、preview 支持 posts，均属阶段 2–4。

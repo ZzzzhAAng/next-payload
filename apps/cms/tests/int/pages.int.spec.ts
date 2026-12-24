@@ -27,9 +27,10 @@ describe('Pages drafts and access', () => {
     draftPage = await payload.create({
       collection: 'pages',
       data: {
-        title: 'Draft page',
+        title_zh: 'Draft page',
+        title_en: 'Draft page (EN)',
         slug: draftSlug,
-        content: [{ blockType: 'hero', heading: 'Draft hero' }],
+        content_zh: [{ blockType: 'hero', heading: 'Draft hero' }],
       },
       draft: true,
     })
@@ -37,10 +38,11 @@ describe('Pages drafts and access', () => {
     publishedPage = await payload.create({
       collection: 'pages',
       data: {
-        title: 'Published page',
+        title_zh: 'Published page',
+        title_en: 'Published page (EN)',
         slug: publishedSlug,
         _status: 'published',
-        content: [{ blockType: 'hero', heading: 'Published hero' }],
+        content_zh: [{ blockType: 'hero', heading: 'Published hero' }],
       },
     })
   })
