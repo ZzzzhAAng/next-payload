@@ -812,3 +812,12 @@ Tailwind 4 CSS 变量配置直接在 `globals.css` 的 `@theme` 层内声明，�
 - 新增 `apps/web/scripts/seo-snapshot.mjs` + `pnpm --filter @repo/web seo:snapshot [baseURL]`：对运行中的站点抓 `/sitemap.xml`、`/llms.txt`、`/robots.txt` 覆盖基线，上线前 `git diff docs/seo/` 审阅。
 - e2e 增强：发布后 `llms.txt` 含文章标题、sitemap 有 xhtml hreflang；删除后 llms 移除；新增 robots.txt 断言（Sitemap 行、GPTBot/ClaudeBot、preview disallow）。e2e 10 passed。
 - 运行时仍是动态生成（sitemap.ts / robots.ts / llms.txt route），基线文件不是数据源；改动 CMS 自动失效并更新。
+
+---
+
+## 二十、修复 JSON-LD 数组导致的浏览器 TypeError（2026-12-25）
+
+- 现象：前台浏览器 console 报 `undefined is not an object (evaluating 'r["@context"].toLowerCase')`。
+- 排查：我们源码与 Next 都没有 `@context.toLowerCase()` 逻辑；干净 Playwright（无扩展）0 pageerror → 是浏览器扩展的 JSON-LD reader 在遍历 script。诱因：`JsonLd` 把多个 schema 放进同一个 `<script>` 成为 JSON 数组，扩展按单对象读 `@context` 得到 undefined。
+- 修复：`components/seo/JsonLd.tsx` 改为「每个 schema 对象一个 `<script type="application/ld+json">`」（数组仍合法，但这样兼容性更好）。首页现在是 3 个 script（Organization / WebSite / BreadcrumbList），文章页 2 个（NewsArticle / BreadcrumbList），列表页 1 个。
+- 验证：Playwright 读 script 数量/类型正确、0 pageerror；typecheck、lint、e2e 10 passed。
