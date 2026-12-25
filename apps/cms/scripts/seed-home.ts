@@ -239,8 +239,7 @@ async function main() {
     label: data.solutions.label,
     heading: data.solutions.heading,
     description: data.solutions.description,
-    linkLabel: data.solutions.linkLabel,
-    linkHref: data.solutions.linkHref,
+    link: { label: data.solutions.linkLabel, href: data.solutions.linkHref },
     layout: 'orbit' as const,
     cards: data.solutions.cards.map((card, index) => ({
       icon: solutionIcons[index],
@@ -255,7 +254,7 @@ async function main() {
     label: 'Solutions',
     heading: 'Solutions',
     description: 'Hover over the tiles to explore the core solution areas of SpatialVerse.',
-    linkLabel: 'Explore our solutions',
+    link: { label: 'Explore our solutions', href: data.solutions.linkHref },
     cards: [
       {
         icon: solutionIcons[0],
@@ -300,8 +299,7 @@ async function main() {
     label: data.research.label,
     heading: data.research.heading,
     description: data.research.description,
-    linkLabel: data.research.linkLabel,
-    linkHref: data.research.linkHref,
+    link: { label: data.research.linkLabel, href: data.research.linkHref },
     items: data.research.items.map((item, index) => ({
       venue: item.venue,
       year: item.year,
@@ -316,7 +314,7 @@ async function main() {
     label: 'Research',
     heading: 'Research & Insights',
     description: 'Key milestones in SpatialVerse academic research and open source.',
-    linkLabel: 'Learn more',
+    link: { label: 'Learn more', href: data.research.linkHref },
   }
 
   const ctaZh = {
@@ -381,10 +379,10 @@ async function main() {
     { title: 'Safety', description: 'All synthetic data is virtually generated, avoiding compliance and privacy risks at the source.' },
   ]
 
-  const solutionsCardsOnlyZh = { ...solutionsZh, layout: 'grid' as const, label: null, heading: null, description: null, linkLabel: null, linkHref: null }
-  const solutionsCardsOnlyEn = { ...solutionsEn, layout: 'grid' as const, label: null, heading: null, description: null, linkLabel: null, linkHref: null }
+  const solutionsCardsOnlyZh = { ...solutionsZh, layout: 'grid' as const, label: null, heading: null, description: null, link: { label: null, href: null } }
+  const solutionsCardsOnlyEn = { ...solutionsEn, layout: 'grid' as const, label: null, heading: null, description: null, link: { label: null, href: null } }
 
-  const datasetGrid = { blockType: 'cardGrid' as const, label: null, heading: null, description: null, linkLabel: null, linkHref: null, cards: datasetCards }
+  const datasetGrid = { blockType: 'cardGrid' as const, label: null, heading: null, description: null, link: { label: null, href: null }, cards: datasetCards }
 
   for (const page of data.secondaryPages) {
     const heroZhBlock = { blockType: 'hero' as const, label: page.title_zh, heading: page.heading_zh, subheading: page.subtitle_zh }
@@ -405,8 +403,8 @@ async function main() {
     } else if (page.slug === 'coohomcloud/About') {
       const paragraphsZh = { blockType: 'richTextSection' as const, richText: richTextFromParagraphs(data.aboutParagraphs.zh) }
       const paragraphsEn = { blockType: 'richTextSection' as const, richText: richTextFromParagraphs(data.aboutParagraphs.en) }
-      const competencyZh = { blockType: 'cardGrid' as const, label: '核心竞争力', heading: '我们的独特之处。', description: null, linkLabel: null, linkHref: null, cards: competencyCardsZh }
-      const competencyEn = { blockType: 'cardGrid' as const, label: 'Core strengths', heading: 'What sets us apart.', description: null, linkLabel: null, linkHref: null, cards: competencyCardsEn }
+      const competencyZh = { blockType: 'cardGrid' as const, label: '核心竞争力', heading: '我们的独特之处。', description: null, link: { label: null, href: null }, cards: competencyCardsZh }
+      const competencyEn = { blockType: 'cardGrid' as const, label: 'Core strengths', heading: 'What sets us apart.', description: null, link: { label: null, href: null }, cards: competencyCardsEn }
       contentZh = [heroZhBlock, paragraphsZh, competencyZh, ctaZh]
       contentEn = [heroEnBlock, paragraphsEn, competencyEn, ctaEn]
     }

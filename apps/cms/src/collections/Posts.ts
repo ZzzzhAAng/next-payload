@@ -5,6 +5,7 @@ import { postsBySlugEndpoint, postsListEndpoint } from '../endpoints/posts'
 import { seoFields } from '../fields/seo'
 import type { Category } from '../payload-types'
 import { revalidateWeb } from '../utilities/revalidate'
+import { getWebURL } from '../utilities/web-url'
 
 type CategoryValue = null | number | Category | undefined
 
@@ -58,9 +59,7 @@ export const Posts: CollectionConfig = {
         return null
       }
 
-      const webURL = (process.env.WEB_URL ?? 'http://localhost:3001').replace(/\/+$/, '')
-
-      return `${webURL}/zh/preview?type=post&slug=${encodeURIComponent(slug)}`
+      return `${getWebURL()}/zh/preview?type=post&slug=${encodeURIComponent(slug)}`
     },
   },
   access: {

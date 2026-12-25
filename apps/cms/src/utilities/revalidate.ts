@@ -1,3 +1,5 @@
+import { getWebURL, hasWebURL } from './web-url'
+
 const REVALIDATE_TIMEOUT_MS = 5_000
 
 /**
@@ -5,15 +7,14 @@ const REVALIDATE_TIMEOUT_MS = 5_000
  * Revalidation is optional: without WEB_URL and REVALIDATE_SECRET it is skipped.
  */
 export const revalidateWeb = async (tags: string[]): Promise<void> => {
-  const webURL = process.env.WEB_URL?.replace(/\/+$/, '')
   const secret = process.env.REVALIDATE_SECRET
 
-  if (!webURL || !secret) {
+  if (!hasWebURL() || !secret) {
     return
   }
 
   try {
-    const response = await fetch(`${webURL}/api/revalidate`, {
+    const response = await fetch(`${getWebURL()}/api/revalidate`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${secret}`,

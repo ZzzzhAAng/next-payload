@@ -13,6 +13,13 @@ import { cacheLife, cacheTag } from 'next/cache'
 
 const DEFAULT_CMS_API_URL = 'http://localhost:3000/api'
 
+/**
+ * Content is invalidated on demand by CMS hooks (`revalidateTag`). These finite
+ * windows are a safety net in case a webhook is missed: after an hour the next
+ * request refreshes in the background, and after a day it rebuilds.
+ */
+const CONTENT_CACHE_LIFE = { stale: 300, revalidate: 3600, expire: 86400 } as const
+
 const EMPTY_NAVIGATION: NavigationDTO = { items: [] }
 
 const EMPTY_POST_LIST: PostListDTO = {
@@ -55,7 +62,7 @@ async function request<T>(path: string): Promise<T | null> {
 
 export async function getPage(slug: string): Promise<PageDTO | null> {
   'use cache'
-  cacheLife('max')
+  cacheLife(CONTENT_CACHE_LIFE)
   cacheTag('pages', `page:${slug}`)
 
   try {
@@ -74,7 +81,7 @@ export async function getPage(slug: string): Promise<PageDTO | null> {
 
 export async function getPost(slug: string): Promise<PostDTO | null> {
   'use cache'
-  cacheLife('max')
+  cacheLife(CONTENT_CACHE_LIFE)
   cacheTag('posts', `post:${slug}`)
 
   try {
@@ -105,7 +112,7 @@ export type PostsQuery = {
 /** Published posts list (newest first), optionally filtered by category. */
 export async function getPosts(query: PostsQuery = {}): Promise<PostListDTO> {
   'use cache'
-  cacheLife('max')
+  cacheLife(CONTENT_CACHE_LIFE)
   cacheTag('posts')
 
   if (query.category) {
@@ -133,7 +140,7 @@ export async function getPosts(query: PostsQuery = {}): Promise<PostListDTO> {
 
 export async function getCategories(): Promise<CategoryDTO[]> {
   'use cache'
-  cacheLife('max')
+  cacheLife(CONTENT_CACHE_LIFE)
   cacheTag('categories')
 
   try {
@@ -146,7 +153,7 @@ export async function getCategories(): Promise<CategoryDTO[]> {
 
 export async function getNavigation(): Promise<NavigationDTO> {
   'use cache'
-  cacheLife('max')
+  cacheLife(CONTENT_CACHE_LIFE)
   cacheTag('navigation')
 
   try {
@@ -160,7 +167,7 @@ export async function getNavigation(): Promise<NavigationDTO> {
 /** Slugs + updatedAt + noindex flags for /sitemap.xml. */
 export async function getSitemapData(): Promise<SitemapDataDTO> {
   'use cache'
-  cacheLife('max')
+  cacheLife(CONTENT_CACHE_LIFE)
   cacheTag('pages', 'posts', 'categories')
 
   try {
@@ -226,7 +233,7 @@ export async function getDraftPost(slug: string, cookie: string): Promise<PostDT
 
 export async function getSiteSettings(): Promise<SiteSettingsDTO> {
   'use cache'
-  cacheLife('max')
+  cacheLife(CONTENT_CACHE_LIFE)
   cacheTag('site-settings')
 
   try {

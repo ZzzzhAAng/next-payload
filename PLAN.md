@@ -845,3 +845,13 @@ Tailwind 4 CSS 变量配置直接在 `globals.css` 的 `@theme` 层内声明，�
 - 新增 `components/motion/OrbitCards.tsx`（client）：5 张卡按椭圆（rx ≤420 / ry ≤170）排布，滚动进度 → 角度（每帧 lerp 收敛），`translate(x,y) translate(-50%,-50%) scale(...)` + opacity/z-index 随深度变化；中心显示 block.linkLabel + 「了解更多 →」；<768px 回退为普通 grid；prefers-reduced-motion 不旋转。
 - `ResearchListBlock` 变 client：加 `trackRef` + 上右两个圆按钮（aria-label Previous / Next）→ `scrollBy(clientWidth*0.7, smooth)`；实测 scrollLeft 0→720→0。
 - 验证（Playwright，localhost）：orbit 项目 transform 随 scroll 1400→1800 变化；e2e 10 passed；typecheck / build 通过。
+
+---
+
+## 二十四、审阅修复（2026-12-25）
+
+- `WEB_URL` 三处重复 → 新增 `apps/cms/src/utilities/web-url.ts`（`getWebURL()` / `hasWebURL()`），Pages/Posts 的 preview 与 `revalidate.ts` 共用；revalidate 仍只在 WEB_URL 配置时发请求。
+- `CardGridBlock` 重排缩进；`layout === 'orbit'` 时不再渲染标题区的 link（避免与 orbit 圆心文案重复），grid 不变。
+- 顺带修 seed 的字段名 bug：cardGrid / researchList 写的是顶层 `linkLabel/linkHref`，CMS 实际字段是 `link: { label, href }` group → 之前被丢弃。改为 `link` 后重 seed，DTO 的 linkLabel 非空，orbit 圆心「查看我们的解决方案」/科研区块链接才真正显示。
+- `cacheLife('max')` → `CONTENT_CACHE_LIFE { stale: 300, revalidate: 3600, expire: 86400 }`：webhook 丢失时的自愈兜底（1 小时后后台刷新，1 天无请求则重建）。
+- 验证：typecheck、lint（cms 3 个既有 warning 未新增）、int 30、e2e 10、web build 全过。

@@ -4,6 +4,7 @@ import { contentBlocks } from '../blocks'
 import { pagesBySlugEndpoint } from '../endpoints/pages'
 import { seoFields } from '../fields/seo'
 import { revalidateWeb } from '../utilities/revalidate'
+import { getWebURL } from '../utilities/web-url'
 
 export const Pages: CollectionConfig = {
   slug: 'pages',
@@ -19,9 +20,7 @@ export const Pages: CollectionConfig = {
         return null
       }
 
-      const webURL = (process.env.WEB_URL ?? 'http://localhost:3001').replace(/\/+$/, '')
-
-      return `${webURL}/zh/preview?slug=${encodeURIComponent(slug)}`
+      return `${getWebURL()}/zh/preview?slug=${encodeURIComponent(slug)}`
     },
   },
   access: {
