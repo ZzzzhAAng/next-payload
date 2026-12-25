@@ -821,3 +821,17 @@ Tailwind 4 CSS 变量配置直接在 `globals.css` 的 `@theme` 层内声明，�
 - 排查：我们源码与 Next 都没有 `@context.toLowerCase()` 逻辑；干净 Playwright（无扩展）0 pageerror → 是浏览器扩展的 JSON-LD reader 在遍历 script。诱因：`JsonLd` 把多个 schema 放进同一个 `<script>` 成为 JSON 数组，扩展按单对象读 `@context` 得到 undefined。
 - 修复：`components/seo/JsonLd.tsx` 改为「每个 schema 对象一个 `<script type="application/ld+json">`」（数组仍合法，但这样兼容性更好）。首页现在是 3 个 script（Organization / WebSite / BreadcrumbList），文章页 2 个（NewsArticle / BreadcrumbList），列表页 1 个。
 - 验证：Playwright 读 script 数量/类型正确、0 pageerror；typecheck、lint、e2e 10 passed。
+
+---
+
+## 二十二、动效 POC：count-up / reveal / Hero 滚动序列（2026-12-25）
+
+对照线上原站的动态效果，先做「1 + 2」两项（不涉及 DTO / 数据契约）：
+
+- 新增 `components/motion/CountUp.tsx`：解析 `480M+` 的数字与后缀，IntersectionObserver 进入视口后从 0 数到目标值（rAF ease-out），SSR 输出最终值；`prefers-reduced-motion` 直接显示最终值。
+- 新增 `components/motion/Reveal.tsx`：首屏已可见元素不动；首屏以下在 hydration 后先 armed（opacity 0 / translateY 24px）再由 IntersectionObserver 淡入（可 delay）；SSR HTML 默认可读，无 JS 不隐藏。
+- `StatsBlock` 用 CountUp + Reveal；`CardGridBlock` / `ResearchListBlock` / `PostListBlock` 的标题块与内容块包 Reveal。
+- `HeroBlock` 重写为 `'use client'`：200vh 滚动舞台 + sticky 100vh；滚动进度 p → `perspective(1800px) translateX rotateX(4deg) rotateY(-35deg) scale(0.75)`（easeOutCubic，p≈0.05→0.5），intro（label/h1/subheading）opacity 1→0，`hero-reveal`（h2 + description + CTAs）opacity 0→1（p≈0.3→0.6）。移动端 (<768px) 与 `prefers-reduced-motion` 走静态布局（无 200vh）。
+- **排查到的关键坑**：用 `127.0.0.1:3001` 打开时 client 组件完全没 hydrate（点击 Link 是整页刷新，effect 不跑）。Next 16 dev 的跨源 dev 资源策略把 127.0.0.1 的 `_next/hmr` 挡了（日志 `Blocked cross-origin request … from "127.0.0.1"`）。`localhost:3001` 正常；已在 next.config 加 `allowedDevOrigins: ['127.0.0.1']`，两种访问都 hydrate。
+- 验证（Playwright，localhost）：scroll 0→800，visual 从 identity → rotateY -35° / scale 0.75；reveal opacity 0→1；stats 滚动时 285M+ → 480M+；e2e 10 passed；build 通过。
+- 尚未做：solution orbit 环（3）、研究与洞察轮播按钮（4）。

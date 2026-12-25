@@ -2,6 +2,7 @@ import type { CardGridBlockDTO, Locale } from '@repo/types'
 import Image from 'next/image'
 import Link from 'next/link'
 
+import { Reveal } from '@/components/motion/Reveal'
 import { localePath } from '@/lib/i18n'
 import { uiStrings } from '@/lib/ui'
 
@@ -16,7 +17,7 @@ export function CardGridBlock({
 
   return (
     <section className="mx-auto max-w-6xl px-6 py-16">
-      <div className="max-w-2xl">
+      <Reveal className="max-w-2xl">
         {block.label ? (
           <p className="text-sm font-semibold tracking-[0.18em] text-accent-strong">
             {block.label}
@@ -38,8 +39,9 @@ export function CardGridBlock({
             {block.linkLabel}
           </Link>
         ) : null}
-      </div>
+      </Reveal>
 
+      <Reveal delay={100}>
       <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {block.cards.map((card, index) => {
           const body = (
@@ -81,6 +83,7 @@ export function CardGridBlock({
           )
         })}
       </div>
+      </Reveal>
     </section>
   )
 }

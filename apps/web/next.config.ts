@@ -13,6 +13,8 @@ const isLocalHostname = ["localhost", "127.0.0.1", "[::1]"].includes(
 );
 
 const nextConfig: NextConfig = {
+  // Allow the dev server to be opened via 127.0.0.1 as well as localhost.
+  allowedDevOrigins: ["127.0.0.1"],
   async redirects() {
     // Content lives under /zh and /en; the bare root goes to the default locale.
     return [

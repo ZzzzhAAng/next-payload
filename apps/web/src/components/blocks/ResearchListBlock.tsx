@@ -2,6 +2,7 @@ import type { Locale, ResearchListBlockDTO } from '@repo/types'
 import Image from 'next/image'
 import Link from 'next/link'
 
+import { Reveal } from '@/components/motion/Reveal'
 import { localePath } from '@/lib/i18n'
 import { uiStrings } from '@/lib/ui'
 
@@ -17,7 +18,7 @@ export function ResearchListBlock({
   return (
     <section className="py-16">
       <div className="mx-auto max-w-6xl px-6">
-        <div className="max-w-2xl">
+        <Reveal className="max-w-2xl">
           {block.label ? (
             <p className="text-sm font-semibold tracking-[0.18em] text-accent-strong">
               {block.label}
@@ -37,8 +38,9 @@ export function ResearchListBlock({
               {block.linkLabel}
             </Link>
           ) : null}
-        </div>
+        </Reveal>
 
+        <Reveal delay={100}>
         <div className="mt-8 flex snap-x gap-5 overflow-x-auto pb-4">
           {block.items.map((item, index) => (
             <article
@@ -74,6 +76,7 @@ export function ResearchListBlock({
             </article>
           ))}
         </div>
+        </Reveal>
       </div>
     </section>
   )

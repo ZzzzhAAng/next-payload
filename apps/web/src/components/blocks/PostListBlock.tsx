@@ -3,6 +3,7 @@ import Link from 'next/link'
 
 import { PostCard } from '@/components/post/PostCard'
 import { getPosts } from '@/lib/api'
+import { Reveal } from '@/components/motion/Reveal'
 import { localePath } from '@/lib/i18n'
 import { uiStrings } from '@/lib/ui'
 
@@ -41,11 +42,13 @@ export async function PostListBlock({
           </Link>
         ) : null}
       </div>
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {list.docs.map((post) => (
-          <PostCard key={post.id} post={post} locale={locale} />
-        ))}
-      </div>
+      <Reveal delay={100}>
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {list.docs.map((post) => (
+            <PostCard key={post.id} post={post} locale={locale} />
+          ))}
+        </div>
+      </Reveal>
     </section>
   )
 }
