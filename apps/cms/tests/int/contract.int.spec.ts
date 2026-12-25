@@ -90,7 +90,7 @@ const BLOCK_KEYS = {
     'secondaryCta',
   ],
   video: ['blockType', 'mode', 'src', 'poster', 'caption'],
-  cardGrid: ['blockType', 'label', 'heading', 'description', 'linkLabel', 'linkHref', 'cards'],
+  cardGrid: ['blockType', 'label', 'heading', 'description', 'linkLabel', 'linkHref', 'layout', 'cards'],
   researchList: ['blockType', 'label', 'heading', 'description', 'linkLabel', 'linkHref', 'items'],
   stats: ['blockType', 'items'],
   testimonial: ['blockType', 'quote', 'author', 'affiliation', 'avatar'],

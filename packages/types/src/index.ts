@@ -98,6 +98,8 @@ export type CardGridBlockDTO = {
   description: string | null
   linkLabel: string | null
   linkHref: string | null
+  /** `grid` = plain card grid; `orbit` = the rotating ring used on the home page. */
+  layout: 'grid' | 'orbit'
   cards: CardGridCardDTO[]
 }
 

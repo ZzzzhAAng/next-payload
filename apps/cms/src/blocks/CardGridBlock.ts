@@ -27,6 +27,15 @@ export const CardGridBlock: Block = {
       ],
     },
     {
+      name: 'layout',
+      type: 'select',
+      defaultValue: 'grid',
+      options: [
+        { label: '网格 Grid', value: 'grid' },
+        { label: '环形轨道 Orbit', value: 'orbit' },
+      ],
+    },
+    {
       name: 'cards',
       type: 'array',
       minRows: 1,

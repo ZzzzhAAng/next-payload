@@ -166,6 +166,7 @@ const toBlockDTO = (block: AnyBlock, baseURL?: string): BlockDTO | null => {
         description: block.description ?? null,
         linkLabel: block.link?.label ?? null,
         linkHref: block.link?.href ?? null,
+        layout: block.layout === 'orbit' ? 'orbit' : 'grid',
         cards: (block.cards ?? []).map((card) => ({
           icon: toMediaDTO(card.icon, baseURL),
           title: card.title,

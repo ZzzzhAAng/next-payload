@@ -1,6 +1,9 @@
+'use client'
+
 import type { Locale, ResearchListBlockDTO } from '@repo/types'
 import Image from 'next/image'
 import Link from 'next/link'
+import { useRef } from 'react'
 
 import { Reveal } from '@/components/motion/Reveal'
 import { localePath } from '@/lib/i18n'
@@ -14,6 +17,13 @@ export function ResearchListBlock({
   locale: Locale
 }) {
   const ui = uiStrings(locale)
+  const trackRef = useRef<HTMLDivElement>(null)
+
+  const scrollBy = (direction: 1 | -1) => {
+    const el = trackRef.current
+    if (!el) return
+    el.scrollBy({ left: direction * el.clientWidth * 0.7, behavior: 'smooth' })
+  }
 
   return (
     <section className="py-16">
@@ -40,8 +50,27 @@ export function ResearchListBlock({
           ) : null}
         </Reveal>
 
+        <div className="mt-4 flex justify-end gap-2">
+          <button
+            type="button"
+            aria-label="Previous"
+            onClick={() => scrollBy(-1)}
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface text-lg text-muted transition-colors hover:text-heading"
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            aria-label="Next"
+            onClick={() => scrollBy(1)}
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface text-lg text-muted transition-colors hover:text-heading"
+          >
+            ›
+          </button>
+        </div>
+
         <Reveal delay={100}>
-        <div className="mt-8 flex snap-x gap-5 overflow-x-auto pb-4">
+        <div ref={trackRef} className="mt-4 flex snap-x gap-5 overflow-x-auto pb-4">
           {block.items.map((item, index) => (
             <article
               key={index}

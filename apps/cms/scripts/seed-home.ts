@@ -241,6 +241,7 @@ async function main() {
     description: data.solutions.description,
     linkLabel: data.solutions.linkLabel,
     linkHref: data.solutions.linkHref,
+    layout: 'orbit' as const,
     cards: data.solutions.cards.map((card, index) => ({
       icon: solutionIcons[index],
       title: card.title,
@@ -380,8 +381,8 @@ async function main() {
     { title: 'Safety', description: 'All synthetic data is virtually generated, avoiding compliance and privacy risks at the source.' },
   ]
 
-  const solutionsCardsOnlyZh = { ...solutionsZh, label: null, heading: null, description: null, linkLabel: null, linkHref: null }
-  const solutionsCardsOnlyEn = { ...solutionsEn, label: null, heading: null, description: null, linkLabel: null, linkHref: null }
+  const solutionsCardsOnlyZh = { ...solutionsZh, layout: 'grid' as const, label: null, heading: null, description: null, linkLabel: null, linkHref: null }
+  const solutionsCardsOnlyEn = { ...solutionsEn, layout: 'grid' as const, label: null, heading: null, description: null, linkLabel: null, linkHref: null }
 
   const datasetGrid = { blockType: 'cardGrid' as const, label: null, heading: null, description: null, linkLabel: null, linkHref: null, cards: datasetCards }
 

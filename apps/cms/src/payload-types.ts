@@ -353,6 +353,7 @@ export interface CardGridBlock {
     label?: string | null;
     href?: string | null;
   };
+  layout?: ('grid' | 'orbit') | null;
   cards?:
     | {
         icon?: (number | null) | Media;
@@ -839,6 +840,7 @@ export interface CardGridBlockSelect<T extends boolean = true> {
         label?: T;
         href?: T;
       };
+  layout?: T;
   cards?:
     | T
     | {

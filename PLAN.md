@@ -835,3 +835,13 @@ Tailwind 4 CSS 变量配置直接在 `globals.css` 的 `@theme` 层内声明，�
 - **排查到的关键坑**：用 `127.0.0.1:3001` 打开时 client 组件完全没 hydrate（点击 Link 是整页刷新，effect 不跑）。Next 16 dev 的跨源 dev 资源策略把 127.0.0.1 的 `_next/hmr` 挡了（日志 `Blocked cross-origin request … from "127.0.0.1"`）。`localhost:3001` 正常；已在 next.config 加 `allowedDevOrigins: ['127.0.0.1']`，两种访问都 hydrate。
 - 验证（Playwright，localhost）：scroll 0→800，visual 从 identity → rotateY -35° / scale 0.75；reveal opacity 0→1；stats 滚动时 285M+ → 480M+；e2e 10 passed；build 通过。
 - 尚未做：solution orbit 环（3）、研究与洞察轮播按钮（4）。
+
+---
+
+## 二十三、动效 POC 续：orbit 环（3）与轮播按钮（4）（2026-12-25）
+
+- 契约：`CardGridBlockDTO` 增加 `layout: 'grid' | 'orbit'`；CMS `CardGridBlock` 加 select 字段（默认 grid）；dto 映射（缺省按 grid）；新 migration `20261225_055616_stage7_orbit_layout`；contract test 的 cardGrid key 列表加 layout。
+- seed：首页 solutions 用 `layout: 'orbit'`（解决方案目标页仍是 grid）。
+- 新增 `components/motion/OrbitCards.tsx`（client）：5 张卡按椭圆（rx ≤420 / ry ≤170）排布，滚动进度 → 角度（每帧 lerp 收敛），`translate(x,y) translate(-50%,-50%) scale(...)` + opacity/z-index 随深度变化；中心显示 block.linkLabel + 「了解更多 →」；<768px 回退为普通 grid；prefers-reduced-motion 不旋转。
+- `ResearchListBlock` 变 client：加 `trackRef` + 上右两个圆按钮（aria-label Previous / Next）→ `scrollBy(clientWidth*0.7, smooth)`；实测 scrollLeft 0→720→0。
+- 验证（Playwright，localhost）：orbit 项目 transform 随 scroll 1400→1800 变化；e2e 10 passed；typecheck / build 通过。

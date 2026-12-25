@@ -2,6 +2,7 @@ import type { CardGridBlockDTO, Locale } from '@repo/types'
 import Image from 'next/image'
 import Link from 'next/link'
 
+import { OrbitCards } from '@/components/motion/OrbitCards'
 import { Reveal } from '@/components/motion/Reveal'
 import { localePath } from '@/lib/i18n'
 import { uiStrings } from '@/lib/ui'
@@ -41,8 +42,13 @@ export function CardGridBlock({
         ) : null}
       </Reveal>
 
-      <Reveal delay={100}>
-      <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {block.layout === 'orbit' ? (
+        <Reveal delay={100}>
+          <OrbitCards block={block} locale={locale} />
+        </Reveal>
+      ) : (
+        <Reveal delay={100}>
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {block.cards.map((card, index) => {
           const body = (
             <>
@@ -81,9 +87,10 @@ export function CardGridBlock({
               {body}
             </div>
           )
-        })}
-      </div>
-      </Reveal>
+            })}
+          </div>
+        </Reveal>
+      )}
     </section>
   )
 }
