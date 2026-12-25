@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start -p 3001",
     "typecheck": "next typegen && tsc --noEmit",
-    "lint": "eslint"
+    "lint": "eslint",
+    "seo:snapshot": "node scripts/seo-snapshot.mjs"
   },
   "dependencies": {
     "@repo/types": "workspace:*",

@@ -803,3 +803,12 @@ Tailwind 4 CSS 变量配置直接在 `globals.css` 的 `@theme` 层内声明，�
 - `/zh` 首页导航 5 项都在；`/zh/news|insights|updates` 各 2 篇；详情页 200；sitemap.xml 含 `spatialverse-platform-launch`（8 处 locale/hreflang）；llms.txt 含文章。
 - 4 个导航目标页 200，正文已渲染（截图核对）。
 - `pnpm typecheck` 通过；`test:int` 30 passed 且之后导航仍在；`test:e2e` 9 passed。
+
+---
+
+## 十九、SEO/GEO 基线快照初始化（2026-12-25）
+
+- 新增 `docs/seo/`：`sitemap.initial.xml`（22 条 url）、`llms.initial.txt`（36 行）、`robots.initial.txt`（初始基线，仅评审用，站点不读它）+ `README.md`（运行时产物清单、数据流、扩展方法、上线 checklist、回归保护）。
+- 新增 `apps/web/scripts/seo-snapshot.mjs` + `pnpm --filter @repo/web seo:snapshot [baseURL]`：对运行中的站点抓 `/sitemap.xml`、`/llms.txt`、`/robots.txt` 覆盖基线，上线前 `git diff docs/seo/` 审阅。
+- e2e 增强：发布后 `llms.txt` 含文章标题、sitemap 有 xhtml hreflang；删除后 llms 移除；新增 robots.txt 断言（Sitemap 行、GPTBot/ClaudeBot、preview disallow）。e2e 10 passed。
+- 运行时仍是动态生成（sitemap.ts / robots.ts / llms.txt route），基线文件不是数据源；改动 CMS 自动失效并更新。

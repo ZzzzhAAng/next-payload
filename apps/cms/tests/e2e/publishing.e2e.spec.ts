@@ -76,6 +76,9 @@ test.describe('Publishing loop', () => {
 
     const sitemap = await request.get(`${WEB_URL}/sitemap.xml`)
     expect(await sitemap.text()).not.toContain(slug)
+
+    const llms = await request.get(`${WEB_URL}/llms.txt`)
+    expect(await llms.text()).not.toContain(updatedTitle)
   })
 
   test('publishing shows the post in the list, detail, metadata and sitemap', async ({
@@ -100,6 +103,10 @@ test.describe('Publishing loop', () => {
     const xml = await sitemap.text()
     expect(xml).toContain(`/zh/news/${slug}`)
     expect(xml).toContain(`/en/news/${slug}`)
+    expect(xml).toContain('hreflang="x-default"')
+
+    const llms = await request.get(`${WEB_URL}/llms.txt`)
+    expect(await llms.text()).toContain(initialTitle)
   })
 
   test('editing the post revalidates the public list and detail', async ({ page }) => {
@@ -125,6 +132,9 @@ test.describe('Publishing loop', () => {
 
     const sitemap = await request.get(`${WEB_URL}/sitemap.xml`)
     expect(await sitemap.text()).not.toContain(slug)
+
+    const llms = await request.get(`${WEB_URL}/llms.txt`)
+    expect(await llms.text()).not.toContain(updatedTitle)
   })
 
   test('a category page shows its posts, or the empty state when there are none', async ({
@@ -172,5 +182,17 @@ test.describe('Publishing loop', () => {
   test('an unknown page slug answers 404', async ({ request }) => {
     const missing = await request.get(`${WEB_URL}/zh/no-such-page-${suffix}`)
     expect(missing.status()).toBe(404)
+  })
+
+  test('robots.txt points at the sitemap and allows AI crawlers', async ({ request }) => {
+    const response = await request.get(`${WEB_URL}/robots.txt`)
+    expect(response.status()).toBe(200)
+
+    const text = await response.text()
+    expect(text).toContain('Sitemap:')
+    expect(text).toContain('GPTBot')
+    expect(text).toContain('ClaudeBot')
+    expect(text).toContain('Disallow: /zh/preview')
+    expect(text).toContain('Disallow: /en/preview')
   })
 })
