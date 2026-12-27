@@ -60,6 +60,11 @@ jobs:
       - name: Apply migrations
         run: pnpm --filter @repo/cms migrate
 
+      - name: Check upgrades from the single-language schema
+        env:
+          MIGRATION_TEST_DATABASE_URL: postgres://payload:payload_local_dev@127.0.0.1:5432/payload_migration_test
+        run: pnpm --filter @repo/cms test:migrations
+
       - name: Lint
         run: pnpm -r --if-present lint
 

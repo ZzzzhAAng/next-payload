@@ -124,7 +124,46 @@ pnpm --filter @repo/cms migrate
 
 修改集合配置后，用 `pnpm --filter @repo/cms migrate:create <name>` 生成新的 migration 并一并提交；`migrate:status` 查看状态，`migrate:down` 回退最近一次 migration。
 
-如果本地开发库已经由 schema push 建好，对同一个库直接 `migrate` 会因表已存在而失败；请换一个空库执行，或先用 `pnpm --filter @repo/cms migrate:fresh` 重建本地库（会清空数据）。
+### 旧页面双语升级与恢复
+
+暂停写入，备份数据库和媒体目录，先在副本演练。用 `pnpm --filter @repo/cms migrate:status` 核对迁移记录。仅通过 schema push 建表或记录与实际结构不符的库需先核对差异，避免重复建表或清库。
+
+确认旧站正文为中文后，从仓库根目录执行以下命令。首次升级会保留站点名、页面和各历史版本的标题及区块。英文标题暂用原题，缺英文正文的旧页会设置英文 `noindex`。
+
+```bash
+pnpm --filter @repo/cms migrate
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f apps/cms/scripts/legacy-page-report.sql
+```
+
+已执行原版双语迁移的库应保留迁移记录。新增迁移会修复旧正文路径，若旧正文与中文正文并存，会中止并列出冲突 ID。先核对两组区块再重试。报告列出可能缺失标题的页面和版本（含空标题草稿）及待确认的英文 `noindex` 页面。
+
+<details>
+<summary>仅在原版迁移已删除标题时，从升级前备份恢复</summary>
+
+将同一站点升级前的备份恢复到独立数据库，用 `LEGACY_DATABASE_URL` 指向该副本，`DATABASE_URL` 指向待修复库。确认两库身份后使用 PostgreSQL 18 的 `psql` 执行。CSV 可能含未发布标题，核验后清理输出的临时目录。
+
+```bash
+(
+  set -eu
+  umask 077
+  scripts="$PWD/apps/cms/scripts"
+  workdir="$(mktemp -d)"
+  echo "$workdir"
+  cd "$workdir"
+  psql "$LEGACY_DATABASE_URL" -X -v ON_ERROR_STOP=1 \
+    -c "\copy (SELECT id,slug,created_at,title FROM pages) TO 'legacy-pages.csv' WITH (FORMAT csv, HEADER)"
+  psql "$LEGACY_DATABASE_URL" -X -v ON_ERROR_STOP=1 \
+    -c "\copy (SELECT id,parent_id,version_slug,created_at,version_title FROM _pages_v) TO 'legacy-versions.csv' WITH (FORMAT csv, HEADER)"
+  psql "$DATABASE_URL" -X -f "$scripts/restore-legacy-titles.sql"
+  psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f "$scripts/legacy-page-report.sql"
+)
+```
+
+脚本按页面 ID 和版本 ID 分别补空标题，创建时间、slug 或版本父记录不一致时整批中止。没有可靠备份时保留缺失清单，交由编辑核对。
+
+</details>
+
+恢复写入前核对站点设置、公开页、草稿预览、历史版本和媒体，并刷新 Web 缓存。双语数据可能无法无损回退，生产回滚请使用配套的应用、数据库和媒体备份。
 
 ### 构建 CMS 容器镜像
 
@@ -164,6 +203,7 @@ docker run --rm -p 3000:3000 \
 | `pnpm typecheck` | 运行各 workspace 的 TypeScript 检查（web 会先执行 `next typegen`） |
 | `pnpm lint` | 运行全部 workspace 的 lint |
 | `pnpm --filter @repo/cms test:int` | 运行 CMS 集成测试 |
+| `pnpm --filter @repo/cms test:migrations` | 在专用空库验证单语升级、修复、回退和历史版本恢复，需设置 `MIGRATION_TEST_DATABASE_URL` |
 | `pnpm --filter @repo/cms test:e2e` | 运行 CMS E2E 测试；需先安装 Playwright 浏览器 |
 | `pnpm --filter @repo/cms generate:types` | 根据 Payload 配置重新生成 `src/payload-types.ts` |
 | `pnpm --filter @repo/cms generate:importmap` | 重新生成 Payload Admin import map |
@@ -181,7 +221,7 @@ pnpm --filter @repo/cms exec playwright install chromium
 
 ## CI
 
-`.github/workflows/ci.yml` 在 push 到 `main` 和 pull request 时运行：PostgreSQL service → migration 存在性检查 → `migrate` → lint → typecheck → build → CMS 集成测试 → Playwright E2E。
+`.github/workflows/ci.yml` 在推送到 `main` 和发起 pull request 时运行 PostgreSQL 空库迁移、独立旧库升级测试、lint、typecheck、build、CMS 集成测试和 Playwright E2E。
 
 ## 内容 DTO API
 

@@ -1,6 +1,10 @@
 import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 
+import { moveOriginalBlocks } from './lib/pageBlocks'
+
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+  // A later migration cannot recover dropped titles or get past a NOT NULL
+  // violation here. Rename in place to retain IDs, null drafts and history.
   await db.execute(sql`
    CREATE TYPE "public"."enum_pages_blocks_video_mode" AS ENUM('embed', 'upload');
   CREATE TYPE "public"."enum__pages_v_blocks_video_mode" AS ENUM('embed', 'upload');
@@ -556,7 +560,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"created_at" timestamp(3) with time zone
   );
   
-  ALTER TABLE "pages" ADD COLUMN "title_zh" varchar;
+  ALTER TABLE "pages" RENAME COLUMN "title" TO "title_zh";
   ALTER TABLE "pages" ADD COLUMN "title_en" varchar;
   ALTER TABLE "pages" ADD COLUMN "seo_zh_title" varchar;
   ALTER TABLE "pages" ADD COLUMN "seo_zh_description" varchar;
@@ -568,7 +572,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "pages" ADD COLUMN "seo_en_og_image_id" integer;
   ALTER TABLE "pages" ADD COLUMN "seo_en_canonical" varchar;
   ALTER TABLE "pages" ADD COLUMN "seo_en_noindex" boolean DEFAULT false;
-  ALTER TABLE "_pages_v" ADD COLUMN "version_title_zh" varchar;
+  ALTER TABLE "_pages_v" RENAME COLUMN "version_title" TO "version_title_zh";
   ALTER TABLE "_pages_v" ADD COLUMN "version_title_en" varchar;
   ALTER TABLE "_pages_v" ADD COLUMN "version_seo_zh_title" varchar;
   ALTER TABLE "_pages_v" ADD COLUMN "version_seo_zh_description" varchar;
@@ -582,8 +586,10 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "_pages_v" ADD COLUMN "version_seo_en_noindex" boolean DEFAULT false;
   ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "posts_id" integer;
   ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "categories_id" integer;
-  ALTER TABLE "site_settings" ADD COLUMN "sitename_zh" varchar NOT NULL;
-  ALTER TABLE "site_settings" ADD COLUMN "sitename_en" varchar NOT NULL;
+  ALTER TABLE "site_settings" RENAME COLUMN "site_name" TO "sitename_zh";
+  ALTER TABLE "site_settings" ADD COLUMN "sitename_en" varchar;
+  UPDATE "site_settings" SET "sitename_en" = "sitename_zh";
+  ALTER TABLE "site_settings" ALTER COLUMN "sitename_en" SET NOT NULL;
   ALTER TABLE "site_settings" ADD COLUMN "sitedescription_zh" varchar;
   ALTER TABLE "site_settings" ADD COLUMN "sitedescription_en" varchar;
   ALTER TABLE "site_settings" ADD COLUMN "logo_url" varchar;
@@ -860,12 +866,27 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "_pages_v_version_seo_en_version_seo_en_og_image_idx" ON "_pages_v" USING btree ("version_seo_en_og_image_id");
   CREATE INDEX "payload_locked_documents_rels_posts_id_idx" ON "payload_locked_documents_rels" USING btree ("posts_id");
   CREATE INDEX "payload_locked_documents_rels_categories_id_idx" ON "payload_locked_documents_rels" USING btree ("categories_id");
-  ALTER TABLE "pages" DROP COLUMN "title";
-  ALTER TABLE "_pages_v" DROP COLUMN "version_title";
-  ALTER TABLE "site_settings" DROP COLUMN "site_name";`)
+  UPDATE "pages" SET "title_en" = "title_zh", "seo_en_noindex" = true;
+  UPDATE "_pages_v" SET "version_title_en" = "version_title_zh", "version_seo_en_noindex" = true;`)
+
+  await moveOriginalBlocks(db, 'up')
 }
 
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+  // Only the original single-language subset can round-trip.
+  await db.execute(sql`
+    DO $$ BEGIN
+      IF EXISTS (SELECT FROM pages WHERE title_en IS DISTINCT FROM title_zh)
+        OR EXISTS (SELECT FROM _pages_v WHERE version_title_en IS DISTINCT FROM version_title_zh)
+        OR EXISTS (SELECT FROM site_settings WHERE sitename_en IS DISTINCT FROM sitename_zh)
+        OR EXISTS (SELECT FROM posts) OR EXISTS (SELECT FROM _posts_v)
+        OR EXISTS (SELECT FROM categories) OR EXISTS (SELECT FROM navigation_items)
+      THEN
+        RAISE EXCEPTION 'Cannot downgrade bilingual data. Restore the pre-upgrade backup instead.';
+      END IF;
+    END $$;
+  `)
+  await moveOriginalBlocks(db, 'down')
   await db.execute(sql`
    ALTER TABLE "pages_blocks_video" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "pages_blocks_card_grid_cards" DISABLE ROW LEVEL SECURITY;
@@ -971,9 +992,9 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   
   ALTER TABLE "_pages_v" DROP CONSTRAINT "_pages_v_version_seo_en_og_image_id_media_id_fk";
   
-  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_posts_fk";
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_posts_fk";
   
-  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_categories_fk";
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_categories_fk";
   
   DROP INDEX "pages_seo_zh_seo_zh_og_image_idx";
   DROP INDEX "pages_seo_en_seo_en_og_image_idx";
@@ -981,10 +1002,9 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP INDEX "_pages_v_version_seo_en_version_seo_en_og_image_idx";
   DROP INDEX "payload_locked_documents_rels_posts_id_idx";
   DROP INDEX "payload_locked_documents_rels_categories_id_idx";
-  ALTER TABLE "pages" ADD COLUMN "title" varchar;
-  ALTER TABLE "_pages_v" ADD COLUMN "version_title" varchar;
-  ALTER TABLE "site_settings" ADD COLUMN "site_name" varchar NOT NULL;
-  ALTER TABLE "pages" DROP COLUMN "title_zh";
+  ALTER TABLE "pages" RENAME COLUMN "title_zh" TO "title";
+  ALTER TABLE "_pages_v" RENAME COLUMN "version_title_zh" TO "version_title";
+  ALTER TABLE "site_settings" RENAME COLUMN "sitename_zh" TO "site_name";
   ALTER TABLE "pages" DROP COLUMN "title_en";
   ALTER TABLE "pages" DROP COLUMN "seo_zh_title";
   ALTER TABLE "pages" DROP COLUMN "seo_zh_description";
@@ -996,7 +1016,6 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   ALTER TABLE "pages" DROP COLUMN "seo_en_og_image_id";
   ALTER TABLE "pages" DROP COLUMN "seo_en_canonical";
   ALTER TABLE "pages" DROP COLUMN "seo_en_noindex";
-  ALTER TABLE "_pages_v" DROP COLUMN "version_title_zh";
   ALTER TABLE "_pages_v" DROP COLUMN "version_title_en";
   ALTER TABLE "_pages_v" DROP COLUMN "version_seo_zh_title";
   ALTER TABLE "_pages_v" DROP COLUMN "version_seo_zh_description";
@@ -1010,7 +1029,6 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   ALTER TABLE "_pages_v" DROP COLUMN "version_seo_en_noindex";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "posts_id";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "categories_id";
-  ALTER TABLE "site_settings" DROP COLUMN "sitename_zh";
   ALTER TABLE "site_settings" DROP COLUMN "sitename_en";
   ALTER TABLE "site_settings" DROP COLUMN "sitedescription_zh";
   ALTER TABLE "site_settings" DROP COLUMN "sitedescription_en";
