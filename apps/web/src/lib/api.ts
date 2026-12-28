@@ -1,89 +1,73 @@
 import 'server-only'
 
 import type { PageDTO, SiteSettingsDTO } from '@repo/types'
-import { cacheLife, cacheTag } from 'next/cache'
+import { pageTag } from '@repo/types/page'
+import { unstable_cache } from 'next/cache'
+import { connection } from 'next/server'
+import { cache } from 'react'
 
-const DEFAULT_CMS_API_URL = 'http://localhost:3000/api'
-
-const EMPTY_SITE_SETTINGS: SiteSettingsDTO = {
-  siteName: null,
-}
-
+const CMS_TIMEOUT_MS = 5_000
 const cmsAPIURL = () =>
-  (process.env.PAYLOAD_API_URL ?? DEFAULT_CMS_API_URL).replace(/\/+$/, '')
+  (process.env.PAYLOAD_API_URL ?? 'http://localhost:3000/api').replace(/\/+$/, '')
 
-async function request<T>(path: string): Promise<T | null> {
-  const response = await fetch(`${cmsAPIURL()}${path}`, {
-    headers: { Accept: 'application/json' },
+async function request<T>(url: string, cookie?: string): Promise<T | null> {
+  const response = await fetch(url, {
+    // Cache validated DTOs only. Even a 200 response may contain an invalid body.
+    cache: 'no-store',
+    headers: { Accept: 'application/json', ...(cookie ? { Cookie: cookie } : {}) },
+    signal: AbortSignal.timeout(CMS_TIMEOUT_MS),
   })
 
-  if (response.status === 404) {
-    return null
-  }
+  if (response.status === 404) return null
+  if (!response.ok) throw new Error(`CMS request failed (${response.status})`)
 
-  if (!response.ok) {
-    throw new Error(`CMS request failed (${response.status}): ${path}`)
-  }
-
-  return (await response.json()) as T
+  const data: unknown = await response.json()
+  if (!data || typeof data !== 'object') throw new Error('Invalid CMS response')
+  return data as T
 }
 
 export async function getPage(slug: string): Promise<PageDTO | null> {
-  'use cache'
-  cacheLife('max')
-  cacheTag('pages', `page:${slug}`)
+  // Never materialize a CMS-dependent page at build time.
+  await connection()
+  const url = `${cmsAPIURL()}/pages/slug/${encodeURIComponent(slug)}`
 
-  try {
-    const page = await request<PageDTO>(`/pages/slug/${encodeURIComponent(slug)}`)
-
-    if (page) {
-      cacheTag(`page:${page.id}`)
-    }
-
-    return page
-  } catch (error) {
-    console.error(`[cms] failed to fetch page "${slug}"`, error)
-    return null
-  }
-}
-
-/**
- * Preview helper: fetch a page (including its draft) using the CMS auth cookie.
- * It is intentionally uncached and must only be called from preview routes.
- */
-export async function getDraftPage(slug: string, cookie: string): Promise<PageDTO | null> {
-  const response = await fetch(
-    `${cmsAPIURL()}/pages/slug/${encodeURIComponent(slug)}?draft=true`,
-    {
-      cache: 'no-store',
-      headers: {
-        Accept: 'application/json',
-        Cookie: cookie,
-      },
+  return unstable_cache(
+    async () => {
+      const page = await request<PageDTO>(url)
+      if (page === null) return null
+      if (page.slug !== slug || page._status !== 'published' || !Array.isArray(page.content)) {
+        throw new Error('Unexpected public page DTO')
+      }
+      return page
     },
-  )
-
-  if (response.status === 404) {
-    return null
-  }
-
-  if (!response.ok) {
-    console.error(`[cms] failed to fetch draft page "${slug}" (${response.status})`)
-    return null
-  }
-
-  return (await response.json()) as PageDTO
+    [url],
+    { revalidate: 30, tags: ['pages', pageTag(slug)] },
+  )()
 }
 
-export async function getSiteSettings(): Promise<SiteSettingsDTO> {
-  'use cache'
-  cacheLife('max')
-  cacheTag('site-settings')
+export async function getDraftPage(slug: string, cookie: string) {
+  return request<PageDTO>(`${cmsAPIURL()}/pages/slug/${encodeURIComponent(slug)}?draft=true`, cookie)
+}
 
+const cachedSiteSettings = unstable_cache(
+  async (url: string): Promise<SiteSettingsDTO> => {
+    const settings = await request<SiteSettingsDTO>(url)
+    if (!settings || (settings.siteName !== null && typeof settings.siteName !== 'string')) {
+      throw new Error('Unexpected site settings DTO')
+    }
+    return settings
+  },
+  ['site-settings'],
+  { revalidate: 60, tags: ['site-settings'] },
+)
+
+// Deduplicate the layout and homepage reads. The fallback lives only for this render.
+export const getSiteSettings = cache(async (): Promise<SiteSettingsDTO> => {
+  await connection()
   try {
-    return (await request<SiteSettingsDTO>('/globals/site-settings/dto')) ?? EMPTY_SITE_SETTINGS
+    return await cachedSiteSettings(`${cmsAPIURL()}/globals/site-settings/dto`)
   } catch (error) {
     console.error('[cms] failed to fetch site settings', error)
-    return EMPTY_SITE_SETTINGS
+    return { siteName: null }
   }
-}
+})

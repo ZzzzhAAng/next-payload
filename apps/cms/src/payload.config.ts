@@ -9,6 +9,7 @@ import { Pages } from './collections/Pages'
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
 import { SiteSettings } from './globals/SiteSettings'
+import { withWebRevalidation } from './utilities/revalidate'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -27,11 +28,13 @@ export default buildConfig({
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
-  db: postgresAdapter({
-    pool: {
-      connectionString: process.env.DATABASE_URL || '',
-    },
-  }),
+  db: withWebRevalidation(
+    postgresAdapter({
+      pool: {
+        connectionString: process.env.DATABASE_URL || '',
+      },
+    }),
+  ),
   sharp,
   plugins: [],
 })

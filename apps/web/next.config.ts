@@ -12,7 +12,12 @@ const isLocalHostname = ["localhost", "127.0.0.1", "[::1]"].includes(
   payloadAPIURL.hostname,
 );
 
+// Keep Cache Components off so a partial shell does not send 200 before the CMS
+// lookup finishes. lib/api.ts caches the validated DTOs independently.
 const nextConfig: NextConfig = {
+  async redirects() {
+    return [{ source: "/home", destination: "/", permanent: true }];
+  },
   images: {
     // Media files are served by the CMS; in local development that is a
     // private-network address, which Next.js blocks by default.
@@ -28,8 +33,6 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
-  cacheComponents: true,
-  partialPrefetching: true,
   turbopack: {
     rules: {
       "*.css": {

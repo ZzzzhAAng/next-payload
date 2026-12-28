@@ -9,6 +9,10 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./page": {
+      "types": "./src/page.ts",
+      "default": "./src/page.ts"
     }
   }
 }

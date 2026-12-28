@@ -29,7 +29,8 @@ export async function POST(request: NextRequest) {
   }
 
   for (const tag of validTags) {
-    revalidateTag(tag, 'max')
+    // A successful webhook must also remove withdrawn content on the very next read.
+    revalidateTag(tag, { expire: 0 })
   }
 
   return Response.json({ revalidated: validTags })

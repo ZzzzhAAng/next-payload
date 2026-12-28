@@ -13,6 +13,14 @@ permissions:
   contents: read
 
 jobs:
+  cms-image:
+    name: Build CMS image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f apps/cms/Dockerfile .
+
   verify:
     name: Verify
     runs-on: ubuntu-latest
@@ -68,6 +76,10 @@ jobs:
 
       - name: Build
         run: pnpm -r --filter "./apps/*" build
+
+      - name: Production web content tests
+        working-directory: apps/web
+        run: node --test tests/content.test.mjs
 
       - name: Integration tests
         run: pnpm --filter @repo/cms test:int

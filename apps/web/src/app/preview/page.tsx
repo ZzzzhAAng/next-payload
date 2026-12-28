@@ -1,3 +1,4 @@
+import { isPageSlug } from '@repo/types/page'
 import { cookies } from 'next/headers'
 import type { ReactNode } from 'react'
 import { Suspense } from 'react'
@@ -18,8 +19,8 @@ function PreviewMessage({ children }: { children: ReactNode }) {
 async function PreviewContent({ searchParams }: { searchParams: PreviewSearchParams }) {
   const { slug } = await searchParams
 
-  if (typeof slug !== 'string' || !slug) {
-    return <PreviewMessage>预览不可用：链接缺少 slug 参数。</PreviewMessage>
+  if (!isPageSlug(slug)) {
+    return <PreviewMessage>预览不可用，请检查页面路径是否有效。</PreviewMessage>
   }
 
   const cookie = (await cookies())

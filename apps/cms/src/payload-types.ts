@@ -175,6 +175,9 @@ export interface Media {
 export interface Page {
   id: number;
   title: string;
+  /**
+   * 最多 200 字符。支持中文、字母、数字、内部空格、连字符、下划线和非开头的句点。首页使用 home。
+   */
   slug: string;
   content?: (HeroBlock | RichTextSectionBlock | MediaBlock)[] | null;
   updatedAt: string;

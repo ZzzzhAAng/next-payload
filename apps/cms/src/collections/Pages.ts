@@ -1,10 +1,15 @@
+import { isPageSlug } from '@repo/types/page'
 import type { CollectionConfig } from 'payload'
 
 import { Hero } from '../blocks/Hero'
 import { MediaBlock } from '../blocks/MediaBlock'
 import { RichTextSection } from '../blocks/RichTextSection'
 import { pagesBySlugEndpoint } from '../endpoints/pages'
-import { revalidateWeb } from '../utilities/revalidate'
+import {
+  rememberPublishedSlug,
+  revalidateDeletedPage,
+  revalidatePage,
+} from '../utilities/pageRevalidation'
 
 export const Pages: CollectionConfig = {
   slug: 'pages',
@@ -14,9 +19,9 @@ export const Pages: CollectionConfig = {
     // Preview relies on the CMS auth cookie being available on the web host
     // (localhost shares cookies across ports). Cross-domain preview is TODO.
     preview: (doc) => {
-      const slug = typeof doc.slug === 'string' ? doc.slug : null
+      const slug = doc.slug
 
-      if (!slug) {
+      if (!isPageSlug(slug)) {
         return null
       }
 
@@ -40,17 +45,11 @@ export const Pages: CollectionConfig = {
   },
   defaultSort: '-updatedAt',
   endpoints: [pagesBySlugEndpoint],
+  forceSelect: { slug: true, _status: true },
   hooks: {
-    afterChange: [
-      async ({ doc }) => {
-        await revalidateWeb(['pages', `page:${doc.id}`])
-      },
-    ],
-    afterDelete: [
-      async ({ id }) => {
-        await revalidateWeb(['pages', `page:${id}`])
-      },
-    ],
+    beforeChange: [rememberPublishedSlug],
+    afterChange: [revalidatePage],
+    afterDelete: [revalidateDeletedPage],
   },
   fields: [
     {
@@ -63,8 +62,13 @@ export const Pages: CollectionConfig = {
       type: 'text',
       required: true,
       unique: true,
+      validate: (value: unknown) =>
+        isPageSlug(value) ||
+        '请输入有效的单段路径，不能使用斜杠、首尾空格或系统保留名称（如 preview、api）。',
       admin: {
         position: 'sidebar',
+        description:
+          '最多 200 字符。支持中文、字母、数字、内部空格、连字符、下划线和非开头的句点。首页使用 home。',
       },
     },
     {

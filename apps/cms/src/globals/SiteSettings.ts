@@ -11,8 +11,8 @@ export const SiteSettings: GlobalConfig = {
   endpoints: [siteSettingsDTOEndpoint],
   hooks: {
     afterChange: [
-      async () => {
-        await revalidateWeb(['site-settings'])
+      async ({ req }) => {
+        await revalidateWeb(req, ['site-settings'])
       },
     ],
   },

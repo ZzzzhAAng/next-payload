@@ -17,6 +17,7 @@ FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/cms/package.json ./apps/cms/package.json
 COPY apps/web/package.json ./apps/web/package.json
+COPY packages/types/package.json ./packages/types/package.json
 RUN pnpm install --frozen-lockfile --filter @repo/cms...
 
 FROM base AS builder

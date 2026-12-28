@@ -1,8 +1,7 @@
+import { HOME_SLUG } from '@repo/types/page'
+
 import { Blocks } from '@/components/blocks'
 import { getPage, getSiteSettings } from '@/lib/api'
-
-// Convention: the page whose slug is "home" is rendered at /.
-const HOME_SLUG = 'home'
 
 export default async function HomePage() {
   const [settings, page] = await Promise.all([getSiteSettings(), getPage(HOME_SLUG)])

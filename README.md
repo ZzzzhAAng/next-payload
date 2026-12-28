@@ -32,7 +32,7 @@
 │           ├── components/blocks/
 │           └── lib/api.ts
 ├── packages/
-│   └── types/                  # @repo/types：CMS 与前台共享的 DTO 契约
+│   └── types/                  # @repo/types 共享 DTO、页面路径规则和缓存标签
 ├── .github/workflows/ci.yml    # GitHub Actions CI
 ├── .dockerignore
 ├── pnpm-workspace.yaml
@@ -82,7 +82,7 @@ PAYLOAD_SECRET=<替换为长随机字符串>
 
 `PAYLOAD_SECRET` 可以用 `openssl rand -hex 32` 生成。数据库密码必须与 `DATABASE_URL` 中的密码一致；如果修改 `POSTGRES_PASSWORD`，同时更新 `DATABASE_URL`。使用已有数据库时，以已有凭据为准。`.env` 和 `.env.local` 已被 git 忽略，不要提交真实凭据。
 
-可选的缓存失效配置：`apps/cms/.env` 与 `apps/web/.env.local` 中的 `REVALIDATE_SECRET` 必须一致；`apps/cms/.env` 的 `WEB_URL` 指向 Web 前台（默认 `http://localhost:3001`）。未配置时 CMS 不会在内容变化后通知前台，前台缓存要等 `cacheLife` 过期。
+如需发布后立即刷新，请将 `apps/cms/.env` 中的 `WEB_URL` 设为 Web 前台地址（本地通常是 `http://localhost:3001`），并为两端设置相同的 `REVALIDATE_SECRET`。缺少任一项时，前台依赖定时重新验证。
 
 ### 2. 启动本地数据库
 
@@ -164,6 +164,7 @@ docker run --rm -p 3000:3000 \
 | `pnpm typecheck` | 运行各 workspace 的 TypeScript 检查（web 会先执行 `next typegen`） |
 | `pnpm lint` | 运行全部 workspace 的 lint |
 | `pnpm --filter @repo/cms test:int` | 运行 CMS 集成测试 |
+| `pnpm --filter @repo/web exec node --test tests/content.test.mjs` | 先运行 `pnpm --filter @repo/web build`。使用临时 CMS 接口和生产构建验证响应状态、缓存及故障恢复 |
 | `pnpm --filter @repo/cms test:e2e` | 运行 CMS E2E 测试；需先安装 Playwright 浏览器 |
 | `pnpm --filter @repo/cms generate:types` | 根据 Payload 配置重新生成 `src/payload-types.ts` |
 | `pnpm --filter @repo/cms generate:importmap` | 重新生成 Payload Admin import map |
@@ -181,7 +182,7 @@ pnpm --filter @repo/cms exec playwright install chromium
 
 ## CI
 
-`.github/workflows/ci.yml` 在 push 到 `main` 和 pull request 时运行：PostgreSQL service → migration 存在性检查 → `migrate` → lint → typecheck → build → CMS 集成测试 → Playwright E2E。
+`.github/workflows/ci.yml` 在 push 到 `main` 和 pull request 时运行。验证任务依次执行数据库迁移、lint、类型检查、生产构建、Web 内容测试、CMS 集成测试和 Playwright E2E。独立任务并行构建 CMS Docker 镜像。
 
 ## 内容 DTO API
 
@@ -194,7 +195,21 @@ pnpm --filter @repo/cms exec playwright install chromium
 
 `RichTextSectionBlockDTO.html` 已由 CMS 转换好；`MediaDTO.url` 已按请求 origin 补全为绝对地址。不要在 Web 侧再引入 Lexical 或 Payload 类型；`RichTextSection` 的编辑器禁用了无法转换为 HTML 的 relationship 节点。
 
-前台约定：`/` 读取 slug 为 `home` 的已发布页面（不存在时显示引导文案，不返回 404）；其他页面通过 `/<slug>` 访问，未命中或未发布时调用 `notFound()`。`apps/web/src/lib/api.ts` 是全仓库唯一请求 CMS 的地方。
+### 页面地址
+
+- `/` 读取已发布的 `home`，`/home` 永久重定向到 `/`。首页确实不存在时显示创建引导。其他公开页面使用 `/<slug>`，缺页或未发布返回 HTTP 404。
+- CMS 保存未编码的单段 slug，最长 200 个 UTF-16 代码单元。支持中文、字母、数字、连字符、下划线、非开头的句点和内部空格。区分大小写，首页只用小写 `home`。斜杠、百分号、首尾空格和系统保留名（如 `preview`、`api`、`_next`）不能用于发布。
+- 两端共用 `@repo/types/page`。Web 在构造 CMS 请求时编码一次。已有不合规地址需由编辑者在重新发布前修改，系统不会批量改写现有数据。
+
+### 发布与刷新
+
+Web 按请求渲染页面，构建时无需启动 CMS。为保留缺页和服务异常的 HTTP 状态，前台关闭预渲染页面外壳，使用 Next.js 数据缓存保存 CMS 查询结果。页面及缺页结果每 30 秒可重新验证，站点设置每 60 秒可重新验证。到期后由访问触发后台更新，首次访问可能仍读到上一次的结果。预览请求不缓存。
+
+CMS 请求超时时间为 5 秒。网络错误、服务异常和无效响应不会作为缺页写入缓存。冷缓存下页面读取失败返回 HTTP 500，提供重新加载按钮。站点名读取失败时只在当前渲染使用默认值。
+
+CMS 在 PostgreSQL 事务内合并受影响的标签，提交成功后通知 Web，回滚时丢弃。仅保存草稿不刷新公开页面。发布、改名、撤稿和删除会覆盖相关的新旧公开地址。Web 收到有效通知后立即使对应缓存过期。站点设置单独刷新。
+
+通知单次超时 1 秒，网络故障、HTTP 429 或 5xx 最多再试两次。通知失败不会回滚已提交的内容。重试在当前进程内执行，进程中断或重试耗尽时依赖定时重新验证。多实例部署需要协调各 Web 实例的缓存失效。
 
 ## 扩展一个 Block
 
