@@ -16,6 +16,7 @@ const clamp = (n: number) => Math.min(1, Math.max(0, n))
 type Props = { hero: HeroBlockDTO; solutions: CardGridBlockDTO; locale: Locale }
 
 export function HomeStage({ hero, solutions, locale }: Props) {
+  const artworkPath = hero.image?.url.split(/[?#]/)[0]
   const zoneRef = useRef<HTMLDivElement>(null)
   const actionsRef = useRef<HTMLDivElement>(null)
   const solutionsRef = useRef<HTMLElement>(null)
@@ -72,7 +73,7 @@ export function HomeStage({ hero, solutions, locale }: Props) {
               )}
             </div>
             {/* The wireframe is registered to the original artwork only. */}
-            {hero.image?.url.endsWith('/49BFCE23887B7DA364CE57149A2EB9F7.png') && (
+            {artworkPath?.endsWith('/49BFCE23887B7DA364CE57149A2EB9F7.png') && (
               <div className={styles.wire} aria-hidden="true" />
             )}
             <div className={styles.intro}>
