@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { PostDetail } from '@/components/post/PostDetail'
 import { getPost, getSiteSettings } from '@/lib/api'
 import { isLocale } from '@/lib/i18n'
-import { buildMetadata } from '@/lib/seo'
+import { buildMetadata } from '@/lib/seo/metadata'
 
 export const instant = false
 

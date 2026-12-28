@@ -2,10 +2,8 @@ import type { MetadataRoute } from 'next'
 import type { Locale } from '@repo/types'
 
 import { getSitemapData } from '@/lib/api'
-import { locales, localePath } from '@/lib/i18n'
-import { absoluteURL } from '@/lib/seo'
-
-const HREFLANG: Record<Locale, string> = { zh: 'zh-CN', en: 'en' }
+import { hreflang, locales } from '@/lib/i18n'
+import { localizedAlternates } from '@/lib/seo/metadata'
 
 /**
  * Dynamic sitemap: every published Page and Post, once per locale, with
@@ -46,19 +44,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       continue
     }
 
-    const languages: Record<string, string> = {}
-
-    for (const locale of included) {
-      languages[HREFLANG[locale]] = absoluteURL(localePath(locale, path))
-    }
-
-    languages['x-default'] = absoluteURL(
-      localePath(included.includes('zh') ? 'zh' : included[0], path),
-    )
+    const languages = localizedAlternates(path, included)
 
     for (const locale of included) {
       entries.push({
-        url: absoluteURL(localePath(locale, path)),
+        url: languages[hreflang[locale]],
         lastModified,
         alternates: { languages },
       })

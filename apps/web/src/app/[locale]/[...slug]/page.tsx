@@ -5,8 +5,9 @@ import { Blocks } from '@/components/blocks'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { getPage, getSiteSettings } from '@/lib/api'
 import { isLocale } from '@/lib/i18n'
-import { breadcrumbJsonLd } from '@/lib/schema'
-import { buildMetadata, canonicalURL } from '@/lib/seo'
+import { breadcrumbJsonLd } from '@/lib/seo/schema'
+import { buildMetadata } from '@/lib/seo/metadata'
+import { canonicalURL } from '@/lib/site-url'
 import { uiStrings } from '@/lib/ui'
 
 // Dynamic params are not known at build time; let the request block instead

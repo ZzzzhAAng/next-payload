@@ -1,13 +1,12 @@
 import type { Locale, PostDTO, SiteSettingsDTO } from '@repo/types'
 
-import { canonicalURL, siteURL } from './seo'
+import { hreflang } from '../i18n'
+import { canonicalURL, siteURL } from '../site-url'
 
 /** JSON-LD objects handed to the `JsonLd` component. */
 export type JsonLdObject = Record<string, unknown>
 
 const SCHEMA_CONTEXT = 'https://schema.org'
-
-const inLanguage = (locale: Locale): string => (locale === 'zh' ? 'zh-CN' : 'en')
 
 export const organizationJsonLd = (
   settings: SiteSettingsDTO,
@@ -38,7 +37,7 @@ export const webSiteJsonLd = (
   name: settings.siteName[locale],
   url: siteURL(),
   description: settings.siteDescription[locale] ?? undefined,
-  inLanguage: inLanguage(locale),
+  inLanguage: hreflang[locale],
 })
 
 export type BreadcrumbItem = {
@@ -69,7 +68,7 @@ export const newsArticleJsonLd = (
   image: post.coverImage ? [post.coverImage.url] : undefined,
   datePublished: post.publishedAt ?? undefined,
   dateModified: post.updatedAt,
-  inLanguage: inLanguage(locale),
+  inLanguage: hreflang[locale],
   mainEntityOfPage: {
     '@type': 'WebPage',
     '@id': canonicalURL(locale, `/${post.category?.slug ?? 'news'}/${post.slug}`),

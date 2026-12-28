@@ -252,10 +252,12 @@ pnpm --filter @repo/cms exec playwright install chromium
 | 站点入口 | 用途 | 数据来源 |
 | --- | --- | --- |
 | `/sitemap.xml` | 供搜索引擎发现各语言的页面和文章，排除标记为 `noindex` 的语言版本 | CMS 的 `/api/sitemap-data` |
-| `/robots.txt` | 为通用爬虫和指定 AI 爬虫配置抓取规则，并声明站点地图地址 | `apps/web/src/app/robots.ts` 和站点地址 |
-| `/llms.txt` | 为 AI 提供双语站点简介、栏目、最新文章、导航和联系方式 | CMS 的站点设置、栏目、文章和导航接口 |
+| `/robots.txt` | 通用爬虫和指定 AI 爬虫均排除 `/api/`、`/zh/preview`、`/en/preview`，并声明站点地图地址 | `apps/web/src/lib/crawlers.ts` 和站点地址 |
+| `/llms.txt` | 提供双语简介及 Markdown 链接，每个语言版本单列一项 | `apps/web/src/lib/geo/llms.ts` 汇总站点设置、栏目、最新 20 篇文章及导航 |
 
-运行 `pnpm --filter @repo/web seo:snapshot` 会从本地 Web 服务读取这三个入口，覆盖 `docs/seo/` 下的对比快照。可在命令末尾传入目标站点地址。用 `git diff -- docs/seo/` 核对域名、链接和抓取规则。线上服务不读取这些快照。
+页面元数据与 JSON-LD 位于 `apps/web/src/lib/seo/`，站点地址由 `apps/web/src/lib/site-url.ts` 统一生成。抓取规则仅用于告知爬虫，预览和 API 仍需独立鉴权。
+
+运行 `pnpm --filter @repo/web discovery:snapshot` 会从本地 Web 服务读取这三个入口，覆盖 `docs/discovery/` 下的对比快照。可在命令末尾传入目标站点地址，或设置 `DISCOVERY_BASE_URL`。用 `git diff -- docs/discovery/` 核对域名、链接和抓取规则。线上服务不读取这些快照。
 
 ## 扩展一个 Block
 

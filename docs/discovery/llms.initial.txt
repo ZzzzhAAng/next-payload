@@ -1,0 +1,53 @@
+# SpatialVerse
+
+> SpatialVerse 是群核科技专为空间智能与物理 AI 打造的物理数据引擎。
+> SpatialVerse is the physical data engine built for spatial intelligence and physical AI.
+
+## 栏目 / Sections
+
+- [新闻发布](http://localhost:3001/zh/news)
+- [News](http://localhost:3001/en/news)
+- [行业资讯](http://localhost:3001/zh/insights)
+- [Insights](http://localhost:3001/en/insights)
+- [最新动态](http://localhost:3001/zh/updates)
+- [Updates](http://localhost:3001/en/updates)
+
+## 最新内容 / Latest content
+
+- [「研究与洞察」栏目上线](http://localhost:3001/zh/updates/research-insights-section-launched)
+- [The Research & Insights section is now live](http://localhost:3001/en/updates/research-insights-section-launched)
+- [示例数据集开放下载：10 组 3D / 2D 数据集上线](http://localhost:3001/zh/updates/sample-datasets-available)
+- [Sample datasets are live: 10 3D / 2D datasets available](http://localhost:3001/en/updates/sample-datasets-available)
+- [SimReady 资产与 OpenUSD：空间数据的通用标准](http://localhost:3001/zh/insights/simready-assets-and-openusd)
+- [SimReady assets and OpenUSD: a common standard for spatial data](http://localhost:3001/en/insights/simready-assets-and-openusd)
+- [SpatialVerse 学术研究与开源成果一览](http://localhost:3001/zh/news/spatialverse-research-milestones)
+- [A look at SpatialVerse research and open-source milestones](http://localhost:3001/en/news/spatialverse-research-milestones)
+- [为什么物理 AI 需要合成空间数据](http://localhost:3001/zh/insights/why-physical-ai-needs-synthetic-spatial-data)
+- [Why physical AI needs synthetic spatial data](http://localhost:3001/en/insights/why-physical-ai-needs-synthetic-spatial-data)
+- [SpatialVerse 平台发布：空间智能与物理 AI 的物理数据引擎](http://localhost:3001/zh/news/spatialverse-platform-launch)
+- [Introducing SpatialVerse: a physical data engine for spatial intelligence and physical AI](http://localhost:3001/en/news/spatialverse-platform-launch)
+
+## 导航 / Navigation
+
+- [解决方案](http://localhost:3001/zh/coohomcloud/Solutions/AIGC)
+- [Solutions](http://localhost:3001/en/coohomcloud/Solutions/AIGC)
+- [示例数据集](http://localhost:3001/zh/coohomcloud/CoreCompetency/Data)
+- [Datasets](http://localhost:3001/en/coohomcloud/CoreCompetency/Data)
+- [研究与洞察](http://localhost:3001/zh/coohomcloud/CoreCompetency/Paper)
+- [Research](http://localhost:3001/en/coohomcloud/CoreCompetency/Paper)
+- [关于我们](http://localhost:3001/zh/coohomcloud/About)
+- [About](http://localhost:3001/en/coohomcloud/About)
+- [新闻与动态](http://localhost:3001/zh/news)
+  - [新闻发布](http://localhost:3001/zh/news)
+  - [行业资讯](http://localhost:3001/zh/insights)
+  - [最新动态](http://localhost:3001/zh/updates)
+- [News & Insights](http://localhost:3001/en/news)
+  - [News](http://localhost:3001/en/news)
+  - [Insights](http://localhost:3001/en/insights)
+  - [Updates](http://localhost:3001/en/updates)
+
+## 联系 / Contact
+
+- [contact@spatial-verse.com](mailto:contact@spatial-verse.com)
+- [LinkedIn](https://www.linkedin.com/company/spatial-verse)
+- [Hugging Face](https://huggingface.co/spatialverse)

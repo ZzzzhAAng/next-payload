@@ -7,7 +7,8 @@ import { Footer } from '@/components/nav/Footer'
 import { Header } from '@/components/nav/Header'
 import { getNavigation, getSiteSettings } from '@/lib/api'
 import { hreflang, isLocale, locales } from '@/lib/i18n'
-import { OPEN_GRAPH_LOCALES, siteURL } from '@/lib/seo'
+import { OPEN_GRAPH_LOCALES } from '@/lib/seo/metadata'
+import { siteURL } from '@/lib/site-url'
 
 import '../globals.css'
 

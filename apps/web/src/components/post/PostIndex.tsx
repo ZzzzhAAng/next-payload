@@ -3,8 +3,8 @@ import { notFound } from 'next/navigation'
 
 import { JsonLd } from '@/components/seo/JsonLd'
 import { getCategories, getPosts } from '@/lib/api'
-import { breadcrumbJsonLd } from '@/lib/schema'
-import { canonicalURL } from '@/lib/seo'
+import { breadcrumbJsonLd } from '@/lib/seo/schema'
+import { canonicalURL } from '@/lib/site-url'
 import { uiStrings } from '@/lib/ui'
 
 import { Pagination } from './Pagination'

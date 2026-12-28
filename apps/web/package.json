@@ -8,7 +8,8 @@
     "start": "next start -p 3001",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint",
-    "seo:snapshot": "node scripts/seo-snapshot.mjs"
+    "discovery:snapshot": "node scripts/discovery-snapshot.mjs",
+    "seo:snapshot": "pnpm run discovery:snapshot"
   },
   "dependencies": {
     "@repo/types": "workspace:*",

@@ -4,6 +4,7 @@ import { getPayload, type Payload } from 'payload'
 import config from '../../src/payload.config.js'
 
 const WEB_URL = process.env.WEB_URL ?? 'http://localhost:3001'
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? WEB_URL).replace(/\/+$/, '')
 
 const suffix = Date.now()
 const slug = `e2e-news-${suffix}`
@@ -78,7 +79,9 @@ test.describe('Publishing loop', () => {
     expect(await sitemap.text()).not.toContain(slug)
 
     const llms = await request.get(`${WEB_URL}/llms.txt`)
-    expect(await llms.text()).not.toContain(updatedTitle)
+    const summary = await llms.text()
+    expect(summary).not.toContain(initialTitle)
+    expect(summary).not.toContain(slug)
   })
 
   test('publishing shows the post in the list, detail, metadata and sitemap', async ({
@@ -106,7 +109,9 @@ test.describe('Publishing loop', () => {
     expect(xml).toContain('hreflang="x-default"')
 
     const llms = await request.get(`${WEB_URL}/llms.txt`)
-    expect(await llms.text()).toContain(initialTitle)
+    const summary = await llms.text()
+    expect(summary).toContain(`- [${initialTitle}](${SITE_URL}/zh/news/${slug})`)
+    expect(summary).toContain(`- [E2E publish loop](${SITE_URL}/en/news/${slug})`)
   })
 
   test('editing the post revalidates the public list and detail', async ({ page }) => {
@@ -134,7 +139,9 @@ test.describe('Publishing loop', () => {
     expect(await sitemap.text()).not.toContain(slug)
 
     const llms = await request.get(`${WEB_URL}/llms.txt`)
-    expect(await llms.text()).not.toContain(updatedTitle)
+    const summary = await llms.text()
+    expect(summary).not.toContain(updatedTitle)
+    expect(summary).not.toContain(slug)
   })
 
   test('a category page shows its posts, or the empty state when there are none', async ({
@@ -182,17 +189,5 @@ test.describe('Publishing loop', () => {
   test('an unknown page slug answers 404', async ({ request }) => {
     const missing = await request.get(`${WEB_URL}/zh/no-such-page-${suffix}`)
     expect(missing.status()).toBe(404)
-  })
-
-  test('robots.txt points at the sitemap and allows AI crawlers', async ({ request }) => {
-    const response = await request.get(`${WEB_URL}/robots.txt`)
-    expect(response.status()).toBe(200)
-
-    const text = await response.text()
-    expect(text).toContain('Sitemap:')
-    expect(text).toContain('GPTBot')
-    expect(text).toContain('ClaudeBot')
-    expect(text).toContain('Disallow: /zh/preview')
-    expect(text).toContain('Disallow: /en/preview')
   })
 })

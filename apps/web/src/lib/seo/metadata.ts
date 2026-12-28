@@ -1,26 +1,23 @@
 import type { Locale, MediaDTO, SeoDTO, SiteSettingsDTO } from '@repo/types'
 import type { Metadata } from 'next'
 
-import { localePath } from './i18n'
+import { defaultLocale, hreflang, locales } from '../i18n'
+import { canonicalURL } from '../site-url'
 
-const DEFAULT_SITE_URL = 'http://localhost:3001'
-
-/** Public origin used for canonical URLs, Open Graph and the sitemap. */
-export const siteURL = (): string =>
-  (process.env.NEXT_PUBLIC_SITE_URL ?? DEFAULT_SITE_URL).replace(/\/+$/, '')
-
-export const absoluteURL = (path: string): string =>
-  new URL(path, `${siteURL()}/`).toString()
-
-export const canonicalURL = (locale: Locale, path: string): string =>
-  absoluteURL(localePath(locale, path))
-
-/** hreflang map: zh-CN, en and x-default (the Chinese URL). */
-export const localizedAlternates = (path: string): Record<string, string> => ({
-  'zh-CN': absoluteURL(localePath('zh', path)),
-  en: absoluteURL(localePath('en', path)),
-  'x-default': absoluteURL(localePath('zh', path)),
-})
+/** Keep x-default on a language included in this set of alternates. */
+export function localizedAlternates(
+  path: string,
+  included: readonly Locale[] = locales,
+): Record<string, string> {
+  const languages: Record<string, string> = {}
+  for (const locale of included) {
+    languages[hreflang[locale]] = canonicalURL(locale, path)
+  }
+  if (included.length) {
+    languages['x-default'] = languages[hreflang[defaultLocale]] ?? languages[hreflang[included[0]]]
+  }
+  return languages
+}
 
 export const OPEN_GRAPH_LOCALES: Record<Locale, string> = {
   zh: 'zh_CN',

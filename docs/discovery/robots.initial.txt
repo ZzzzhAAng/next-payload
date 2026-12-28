@@ -1,0 +1,55 @@
+User-Agent: *
+Allow: /
+Disallow: /api/
+Disallow: /zh/preview
+Disallow: /en/preview
+
+User-Agent: GPTBot
+Allow: /
+Disallow: /api/
+Disallow: /zh/preview
+Disallow: /en/preview
+
+User-Agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /zh/preview
+Disallow: /en/preview
+
+User-Agent: ChatGPT-User
+Allow: /
+Disallow: /api/
+Disallow: /zh/preview
+Disallow: /en/preview
+
+User-Agent: ClaudeBot
+Allow: /
+Disallow: /api/
+Disallow: /zh/preview
+Disallow: /en/preview
+
+User-Agent: Claude-Web
+Allow: /
+Disallow: /api/
+Disallow: /zh/preview
+Disallow: /en/preview
+
+User-Agent: PerplexityBot
+Allow: /
+Disallow: /api/
+Disallow: /zh/preview
+Disallow: /en/preview
+
+User-Agent: Google-Extended
+Allow: /
+Disallow: /api/
+Disallow: /zh/preview
+Disallow: /en/preview
+
+User-Agent: CCBot
+Allow: /
+Disallow: /api/
+Disallow: /zh/preview
+Disallow: /en/preview
+
+Sitemap: http://localhost:3001/sitemap.xml
