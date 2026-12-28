@@ -46,9 +46,8 @@ export type MetadataInput = {
 }
 
 /**
- * Shared metadata builder. Precedence (PLAN.md §7.1):
- * seo.title → content title (+ layout template) ; seo.description → explicit
- * description → site description ; seo.ogImage → image ; canonical → page URL.
+ * Prefer localized SEO fields. Fall back to the content title, page or site
+ * description, supplied image and localized page URL.
  */
 export const buildMetadata = ({
   locale,

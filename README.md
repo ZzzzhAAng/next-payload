@@ -243,9 +243,19 @@ pnpm --filter @repo/cms exec playwright install chromium
 
 前台路由：默认语言 `zh`，内容在 `/<locale>/...`（`zh` | `en`）下，`/` 307 到 `/zh`。`/<locale>` 是 slug=home 的 page；其他页面走 `/<locale>/<slug...>`（catch-all，slug 可含 `/`，如 `solutions/ai-agent`）；信息发布列表/详情在 `/<locale>/news|insights|updates[/<slug>]`；草稿预览在 `/<locale>/preview?slug=&type=post|page`。不存在的页面/文章调用 `notFound()`（blocking route，返回 404）。
 
-SEO/GEO：`generateMetadata` 用 `seo_<locale>` 生成 title / description / canonical / hreflang / og，缺失时回落到内容标题与站点设置；`/sitemap.xml`、`/robots.txt`、`/llms.txt` 从 CMS 数据动态生成；文章页、栏目页带 JSON-LD。站点 origin 由 `NEXT_PUBLIC_SITE_URL` 提供。
-
 测试：`tests/int/contract.int.spec.ts` 断言所有 DTO 端点的响应形状与 `@repo/types` 一致（key 列表用 `expectTypeOf` 与类型绑定）；`tests/e2e/publishing.e2e.spec.ts` 覆盖 草稿→发布→前台可见→metadata/sitemap→修改后 revalidate→删除 的闭环。
+
+## 搜索引擎与 AI 抓取
+
+在 Web 环境中设置 `NEXT_PUBLIC_SITE_URL` 作为公开站点地址。页面用 `generateMetadata` 读取各语言的 SEO 字段，生成标题、描述、canonical、hreflang 和 Open Graph 元数据。标题和描述缺失时使用内容标题或站点设置。首页、文章页和栏目页还会输出 JSON-LD。
+
+| 站点入口 | 用途 | 数据来源 |
+| --- | --- | --- |
+| `/sitemap.xml` | 供搜索引擎发现各语言的页面和文章，排除标记为 `noindex` 的语言版本 | CMS 的 `/api/sitemap-data` |
+| `/robots.txt` | 为通用爬虫和指定 AI 爬虫配置抓取规则，并声明站点地图地址 | `apps/web/src/app/robots.ts` 和站点地址 |
+| `/llms.txt` | 为 AI 提供双语站点简介、栏目、最新文章、导航和联系方式 | CMS 的站点设置、栏目、文章和导航接口 |
+
+运行 `pnpm --filter @repo/web seo:snapshot` 会从本地 Web 服务读取这三个入口，覆盖 `docs/seo/` 下的对比快照。可在命令末尾传入目标站点地址。用 `git diff -- docs/seo/` 核对域名、链接和抓取规则。线上服务不读取这些快照。
 
 ## 扩展一个 Block
 

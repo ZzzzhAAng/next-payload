@@ -2,10 +2,7 @@ import type { MetadataRoute } from 'next'
 
 import { siteURL } from '@/lib/seo'
 
-/**
- * Crawler policy (PLAN.md §7.4): index the public site, welcome AI crawlers
- * (GEO), keep previews and the API out of the index.
- */
+/** These crawlers match dedicated groups and do not inherit the wildcard rules. */
 const AI_CRAWLERS = [
   'GPTBot',
   'OAI-SearchBot',

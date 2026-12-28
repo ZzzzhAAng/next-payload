@@ -1,9 +1,8 @@
 @import "tailwindcss";
 
 /*
- * Design tokens extracted from the original spatial-verse.com stylesheet
- * (see PLAN.md §8). Components should use these utilities instead of
- * hard-coded colors.
+ * Design tokens extracted from the original spatial-verse.com stylesheet.
+ * Use these utilities for component colors.
  */
 @theme inline {
   --color-background: #f8faff;

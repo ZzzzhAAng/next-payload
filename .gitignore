@@ -12,3 +12,6 @@ test-results/
 .env
 .env.*
 !.env.example
+
+/PLAN.md
+/docs/seo/README.md
