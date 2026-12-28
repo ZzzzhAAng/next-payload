@@ -2,6 +2,12 @@ import type { NavigationDTO } from '@repo/types'
 
 export const solutionsPath = '/coohomcloud/Solutions/AIGC'
 export const researchPath = '/coohomcloud/CoreCompetency/Paper'
+export const datasetsPath = '/coohomcloud/CoreCompetency/Data'
+export const aboutPath = '/coohomcloud/About'
+
+export function solutionHref(href: string, index: number) {
+  return href === solutionsPath ? `${href}#sol-${index}` : href
+}
 
 /** Keep the CMS news group accessible under Research in the compact site navigation. */
 export function primaryNavigation({ items }: NavigationDTO) {

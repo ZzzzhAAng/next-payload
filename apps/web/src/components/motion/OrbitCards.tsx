@@ -5,6 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 
+import { solutionHref } from '@/components/nav/primaryNavigation'
 import { localePath } from '@/lib/i18n'
 import { uiStrings } from '@/lib/ui'
 
@@ -27,7 +28,8 @@ export function OrbitCards({
   const ui = uiStrings(locale)
   const [active, setActive] = useState<number | null>(null)
   const selected = active === null ? null : block.cards[active]
-  const href = selected?.href ?? block.linkHref
+  const href =
+    selected?.href && active !== null ? solutionHref(selected.href, active) : block.linkHref
 
   useEffect(() => {
     const orbit = orbitRef.current
@@ -144,7 +146,10 @@ export function OrbitCards({
               className="rounded-card border border-border bg-surface p-6 text-center shadow-card"
             >
               {card.href ? (
-                <Link href={localePath(locale, card.href)} className="block">
+                <Link
+                  href={localePath(locale, showcase ? solutionHref(card.href, index) : card.href)}
+                  className="block"
+                >
                   {body}
                 </Link>
               ) : (

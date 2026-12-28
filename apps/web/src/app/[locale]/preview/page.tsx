@@ -6,6 +6,7 @@ import { Suspense } from 'react'
 
 import { Blocks } from '@/components/blocks'
 import { HomeBlocks } from '@/components/home/HomeBlocks'
+import { PageBlocks } from '@/components/spatialverse/PageBlocks'
 import { getDraftPage, getDraftPost } from '@/lib/api'
 import { isLocale } from '@/lib/i18n'
 import { uiStrings } from '@/lib/ui'
@@ -78,7 +79,7 @@ async function PreviewContent({ params, searchParams }: Props) {
       {slug === 'home' ? (
         <HomeBlocks blocks={page.content[locale]} locale={locale} />
       ) : (
-        <Blocks blocks={page.content[locale]} locale={locale} />
+        <PageBlocks path={`/${slug}`} blocks={page.content[locale]} locale={locale} />
       )}
     </>
   )

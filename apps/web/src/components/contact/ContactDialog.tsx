@@ -11,6 +11,7 @@ export function ContactDialog({
   locale,
   email,
   phone,
+  datasets,
   className = 'primary-button',
 }: {
   label: string
@@ -18,6 +19,7 @@ export function ContactDialog({
   locale: Locale
   email: string | null
   phone: string | null
+  datasets?: string[]
   className?: string
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -49,6 +51,7 @@ export function ContactDialog({
     event.preventDefault()
     const data = new FormData(event.currentTarget)
     const body = [
+      [zh ? '数据集' : 'Datasets', datasets?.join(', ')],
       ...fields.map((field) => [field.label, data.get(field.name)]),
       [topic, data.getAll('interest').join(', ')],
       [message, data.get('message')],
@@ -94,6 +97,7 @@ export function ContactDialog({
               ×
             </button>
             <h2 className="text-3xl font-bold sm:text-4xl">{heading}</h2>
+            {datasets && <p className="mt-4 text-accent-deep">{datasets.join(' · ')}</p>}
             <p className="mt-4 text-base">
               {zh
                 ? '请填写以下信息，在邮件应用中确认并发送，或直接联系 '

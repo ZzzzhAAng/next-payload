@@ -1,0 +1,233 @@
+.gallery {
+  padding: 40px 6% 90px;
+  background: #fdfdfd;
+}
+.gallery button {
+  cursor: pointer;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 32px;
+}
+.filters button {
+  padding: 8px 18px;
+  border: 1px solid var(--color-border);
+  font-size: 13px;
+  line-height: 18px;
+  border-radius: 999px;
+  color: #34353f;
+}
+.filters button[aria-pressed='true'],
+.mark,
+.fab,
+.request {
+  background: #17181c;
+  color: white;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: white;
+  text-align: left;
+  transition:
+    box-shadow 0.25s,
+    border-color 0.25s;
+}
+.card:hover,
+.card[aria-pressed='true'] {
+  border-color: #8b5cf6;
+  box-shadow: 0 10px 24px rgb(79 42 170 / 12%);
+}
+.thumbnail {
+  width: 100%;
+  background: #f0f0f1;
+  height: 220px;
+}
+.info {
+  display: block;
+  padding: 16px 16px 56px;
+  color: #666773;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.info strong {
+  display: block;
+  font-size: 16px;
+  line-height: 1.4;
+  color: #17181c;
+  font-weight: 600;
+}
+.formats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 8px;
+}
+.formats span {
+  background: #ede9fe;
+  color: #7c3aed;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  line-height: 12px;
+}
+.mark {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  box-shadow: 0 4px 12px rgb(23 24 28 / 12%);
+}
+.card[aria-pressed='true'] .mark {
+  background: #7446c8;
+}
+.more {
+  margin-top: 32px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 20px;
+}
+.more a,
+.checkout p a {
+  color: #6943a1;
+}
+.fab {
+  position: fixed;
+  z-index: 30;
+  bottom: 28px;
+  right: 28px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 22px 10px 10px;
+  box-shadow: 0 18px 40px rgb(23 24 28 / 24%);
+  font-size: 13px;
+  font-weight: 600;
+}
+.fab span {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(120deg, #9256ed, #573b96);
+}
+.drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  height: 100dvh;
+  width: min(100%, 420px);
+  max-height: none;
+  max-width: none;
+  margin: 0;
+  color: #17181c;
+  background: white;
+}
+.drawer::backdrop {
+  background: rgb(15 23 42 / 42%);
+}
+.contents {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px;
+  border-bottom: 1px solid #ececee;
+}
+.bar h2 {
+  font-size: 18px;
+  font-weight: 650;
+}
+.bar button,
+.list button {
+  width: 32px;
+  height: 32px;
+  font-size: 20px;
+}
+.list {
+  overflow: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+  padding: 8px 24px;
+}
+.list li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid #ececee;
+  padding: 16px 0;
+  font-size: 13px;
+}
+.checkout {
+  padding: 20px 24px 28px;
+  border-top: 1px solid #ececee;
+}
+.request {
+  display: block;
+  width: 100%;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 14px;
+  border-radius: 999px;
+}
+.request:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.checkout p {
+  margin-top: 12px;
+  font-size: 12px;
+  text-align: center;
+  color: #616370;
+}
+@media (width < 64rem) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (width < 42rem) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .fab {
+    right: 16px;
+    bottom: 16px;
+    padding-block: 12px;
+  }
+}
+@media (width < 24rem) {
+  .filters button {
+    padding-inline: 12px;
+  }
+}
+@media (scripting: none) {
+  .fab,
+  .mark,
+  .filters {
+    display: none;
+  }
+  .gallery .card {
+    cursor: default;
+  }
+}

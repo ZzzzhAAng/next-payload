@@ -70,3 +70,79 @@ for (const width of [320, 390]) {
     await expect(page).toHaveURL(`${web}/en?tag=a&tag=b`)
   })
 }
+
+test('solution anchors land below the header and reduced motion stops the demos', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`${web}/zh/coohomcloud/Solutions/AIGC`)
+  const chapters = page.locator('main [id^="sol-"]')
+  await expect(chapters).toHaveCount(5)
+  await page.locator('footer a[href$="#sol-2"]').click()
+  const third = chapters.nth(2)
+  await expect(page).toHaveURL(/#sol-2$/)
+  await expect.poll(async () => Math.round((await third.boundingBox())!.y)).toBe(78)
+  await expect(third.locator('video')).toHaveJSProperty('paused', false)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(third.locator('video')).toHaveJSProperty('paused', true)
+})
+
+test('dataset filters share a download list and carry the selection into a draft', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(`${web}/zh/coohomcloud/CoreCompetency/Data`)
+  const main = page.locator('main')
+  const drawer = page.getByRole('dialog', { name: '我的下载' })
+  await main.getByRole('button', { name: '3D 数据集' }).click()
+  await expect(main.locator('[aria-pressed][aria-haspopup]')).toHaveCount(9)
+  await main.getByRole('button', { name: '冰箱' }).click()
+  await expect(drawer).toBeVisible()
+  await page.keyboard.press('Escape')
+  await main.getByRole('button', { name: '2D 数据集' }).click()
+  await expect(main.locator('[aria-pressed][aria-haspopup]')).toHaveCount(1)
+  await main.getByRole('button', { name: '室内漫游随机轨迹合成数据集' }).click()
+  await expect(drawer.getByRole('listitem')).toHaveCount(2)
+  await drawer.getByRole('link', { name: '申请下载示例数据集' }).click()
+  const request = page.getByRole('dialog', { name: '数据集下载申请' })
+  await expect(request).toContainText('冰箱 · 室内漫游随机轨迹合成数据集')
+  await page.keyboard.press('Escape')
+  await drawer.getByRole('button', { name: '移除 冰箱' }).click()
+  await expect(drawer.getByRole('listitem')).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await expect(main.getByRole('button', { name: /免费下载/ })).toContainText('1')
+})
+
+test('research lists publications by year with links to the paper, code and data', async ({
+  page,
+}) => {
+  await page.goto(`${web}/en/coohomcloud/CoreCompetency/Paper`)
+  await expect(page.locator('main article')).toHaveCount(10)
+  await expect(page.locator('main h2').filter({ hasText: /^\d{4}$/ })).toHaveText([
+    '2026',
+    '2025',
+    '2023',
+    '2020',
+    '2018',
+  ])
+  const card = page.locator('main article').filter({ hasText: 'SpatialLM:' })
+  for (const name of ['Paper', 'GitHub', 'Datasets']) {
+    await expect(card.getByRole('link', { name: new RegExp(name) })).toHaveAttribute(
+      'href',
+      /^https:\/\//,
+    )
+  }
+})
+
+test('about panels support keyboard focus and a narrow viewport', async ({ page }) => {
+  await page.goto(`${web}/zh/coohomcloud/About`)
+  const panels = page.locator('main button[aria-expanded]')
+  await expect(panels).toHaveCount(4)
+  await panels.nth(2).focus()
+  await expect(panels.nth(2)).toHaveAttribute('aria-expanded', 'true')
+  await expect(panels.first()).toHaveAttribute('aria-expanded', 'false')
+  await page.setViewportSize({ width: 320, height: 740 })
+  await panels.last().click()
+  await expect(panels.last()).toHaveAttribute('aria-expanded', 'true')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+})

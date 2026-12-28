@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
-import { Blocks } from '@/components/blocks'
+import { PageBlocks } from '@/components/spatialverse/PageBlocks'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { getPage, getSiteSettings } from '@/lib/api'
 import { isLocale } from '@/lib/i18n'
@@ -65,7 +65,7 @@ export default async function GenericPage({ params }: PageProps<'/[locale]/[...s
           { name: page.title[locale], url: canonicalURL(locale, path) },
         ])}
       />
-      <Blocks blocks={page.content[locale]} locale={locale} />
+      <PageBlocks path={path} blocks={page.content[locale]} locale={locale} />
     </>
   )
 }

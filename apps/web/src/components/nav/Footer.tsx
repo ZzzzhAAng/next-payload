@@ -6,7 +6,7 @@ import { getPage } from '@/lib/api'
 import { localePath } from '@/lib/i18n'
 import { uiStrings } from '@/lib/ui'
 
-import { primaryNavigation, solutionsPath } from './primaryNavigation'
+import { aboutPath, primaryNavigation, solutionHref, solutionsPath } from './primaryNavigation'
 
 export async function Footer({
   locale,
@@ -21,7 +21,7 @@ export async function Footer({
   const hasSolutions = items.some((item) => item.href === solutionsPath)
   const page = hasSolutions ? await getPage(solutionsPath.slice(1)) : null
   const solutions = page?.content[locale].find((block) => block.blockType === 'cardGrid')
-  const about = items.find((item) => item.href === '/coohomcloud/About')
+  const about = items.find((item) => item.href === aboutPath)
   const social = [
     { label: 'LinkedIn', href: settings.socialLinks.linkedin },
     { label: 'Twitter', href: settings.socialLinks.twitter },
@@ -59,7 +59,10 @@ export async function Footer({
                 {item.href === solutionsPath && solutions?.cards.length ? (
                   <>
                     {solutions.cards.slice(0, 3).map((card, index) => (
-                      <Link key={index} href={localePath(locale, card.href || item.href)}>
+                      <Link
+                        key={index}
+                        href={localePath(locale, solutionHref(card.href || item.href, index))}
+                      >
                         {card.title}
                       </Link>
                     ))}
