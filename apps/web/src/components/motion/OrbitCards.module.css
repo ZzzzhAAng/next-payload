@@ -1,0 +1,30 @@
+.orbit[data-animated] .center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 30;
+  width: 14rem;
+  transform: translate(-50%, -50%);
+}
+
+.orbit[data-animated] li {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 11rem;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  will-change: transform;
+}
+
+.orbit[data-animated] img {
+  width: 10rem;
+  height: 10rem;
+}
+
+.orbit[data-animated] h3 {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+}

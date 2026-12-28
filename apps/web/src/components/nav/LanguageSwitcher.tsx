@@ -2,13 +2,15 @@
 
 import type { Locale } from '@repo/types'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 
-import { localeLabels, localePath, locales, splitLocalePath } from '@/lib/i18n'
+import { localeLabels, locales, splitLocalePath } from '@/lib/i18n'
 
 export function LanguageSwitcher({ locale }: { locale: Locale }) {
   const pathname = usePathname()
   const { path } = splitLocalePath(pathname ?? '/')
+  const query = useSearchParams().toString()
+  const rest = (path === '/' ? '' : path) + (query ? `?${query}` : '')
 
   return (
     <div className="flex items-center gap-1 text-sm">
@@ -18,7 +20,7 @@ export function LanguageSwitcher({ locale }: { locale: Locale }) {
         return (
           <Link
             key={item}
-            href={localePath(item, path)}
+            href={`/${item}${rest}`}
             aria-current={active ? 'true' : undefined}
             className={
               active

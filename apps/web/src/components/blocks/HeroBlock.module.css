@@ -1,0 +1,29 @@
+.hero[data-animated] {
+  height: 200vh;
+}
+
+.hero[data-animated] .stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  padding-top: 76px;
+}
+
+/* Both panels contribute to layout, including long descriptions and wrapped buttons. */
+.hero[data-animated] .copy {
+  display: grid;
+  align-items: center;
+}
+
+.hero[data-animated] .copy > div {
+  grid-area: 1 / 1;
+}
+
+.hero:not([data-animated]) .repeatedSummary,
+.repeatHeading {
+  display: none;
+}
+
+.hero[data-animated] .repeatHeading {
+  display: block;
+}

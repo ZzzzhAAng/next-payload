@@ -46,17 +46,17 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-6 py-4">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-4 sm:gap-6 sm:px-6">
         <Link
           href={localePath(locale, '/')}
-          className="flex items-center gap-2 font-heading text-xl font-bold text-heading"
+          className="flex min-w-0 items-center gap-2 truncate font-heading text-xl font-bold text-heading"
         >
           {settings.logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- the logo URL is CMS-managed and may be any CDN host
             <img
               src={settings.logoUrl}
               alt={settings.siteName[locale]}
-              className="h-8 w-auto"
+              className="h-auto max-h-8 w-auto min-w-0 object-contain"
             />
           ) : (
             <span>{settings.siteName[locale] || 'SpatialVerse'}</span>
@@ -86,7 +86,7 @@ export function Header({
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
           <Suspense
             fallback={<span className="text-sm text-soft">{localeLabels[locale]}</span>}
           >

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { randomUUID } from 'node:crypto'
 import { getPayload, type Payload } from 'payload'
 
 import config from '../../src/payload.config.js'
@@ -82,6 +83,28 @@ test.describe('Publishing loop', () => {
     const summary = await llms.text()
     expect(summary).not.toContain(initialTitle)
     expect(summary).not.toContain(slug)
+  })
+
+  test('switching language keeps the authenticated draft and list query', async ({ page }) => {
+    const credentials = { email: `${randomUUID()}@example.com`, password: randomUUID() }
+    const editor = await payload.create({ collection: 'users', data: credentials })
+    try {
+      const { token } = await payload.login({ collection: 'users', data: credentials })
+      if (!token) throw new Error('Expected an authenticated editor')
+      await page.context().addCookies([{ name: 'payload-token', value: token, url: WEB_URL }])
+      const query = `type=post&slug=${slug}`
+      await page.goto(`${WEB_URL}/zh/preview?${query}`)
+      await expect(page.getByRole('heading', { name: initialTitle })).toBeVisible()
+      await page.getByRole('link', { name: 'EN', exact: true }).click()
+      await expect(page).toHaveURL(`${WEB_URL}/en/preview?${query}`)
+      await expect(page.getByRole('heading', { name: 'E2E publish loop' })).toBeVisible()
+    } finally {
+      await payload.delete({ collection: 'users', id: editor.id })
+    }
+
+    await page.goto(`${WEB_URL}/zh/news?page=2&tag=a&tag=b`)
+    await page.getByRole('link', { name: 'EN', exact: true }).click()
+    await expect(page).toHaveURL(`${WEB_URL}/en/news?page=2&tag=a&tag=b`)
   })
 
   test('publishing shows the post in the list, detail, metadata and sitemap', async ({
