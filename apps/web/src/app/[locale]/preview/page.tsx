@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { Suspense } from 'react'
 
 import { Blocks } from '@/components/blocks'
+import { HomeBlocks } from '@/components/home/HomeBlocks'
 import { getDraftPage, getDraftPost } from '@/lib/api'
 import { isLocale } from '@/lib/i18n'
 import { uiStrings } from '@/lib/ui'
@@ -74,7 +75,11 @@ async function PreviewContent({ params, searchParams }: Props) {
       <div className="border-b border-amber-200 bg-amber-50 px-6 py-2 text-center text-sm text-amber-800">
         {ui.draftPreview(page._status)}
       </div>
-      <Blocks blocks={page.content[locale]} locale={locale} />
+      {slug === 'home' ? (
+        <HomeBlocks blocks={page.content[locale]} locale={locale} />
+      ) : (
+        <Blocks blocks={page.content[locale]} locale={locale} />
+      )}
     </>
   )
 }

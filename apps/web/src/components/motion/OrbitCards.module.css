@@ -28,3 +28,119 @@
   margin-top: 0.5rem;
   font-size: 0.875rem;
 }
+
+@property --orbit-turn {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+
+@keyframes orbit-turn {
+  to {
+    --orbit-turn: 360deg;
+  }
+}
+
+.orbit[data-ring] {
+  --radius-x: min(37vw, 430px);
+  --radius-y: min(21vw, 215px);
+  --icon-size: clamp(164px, 28vw, 325px);
+  --hit-size: clamp(84px, 16vw, 210px);
+  height: calc(2 * var(--radius-y));
+  margin-block: 108px 102px;
+  isolation: isolate;
+}
+
+.orbit[data-ring] ul {
+  margin: 0;
+  animation: orbit-turn 100s linear infinite;
+}
+
+.orbit[data-ring]:is(:hover, :focus-within) ul {
+  animation-play-state: paused;
+}
+
+.orbit[data-ring] .center {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  width: 48%;
+  transform: translate(-50%, -65%);
+}
+
+.orbit[data-ring] .center p {
+  font-size: clamp(24px, 3.3vw, 40px);
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+
+.orbit[data-ring] .center a {
+  margin-top: 12px;
+  font-size: clamp(16px, 1.6vw, 20px);
+  font-weight: 600;
+  color: #4f46e5;
+}
+
+.orbit[data-ring] li {
+  --a: calc(100deg + var(--angle) + var(--orbit-turn) + var(--spin, 0deg));
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--hit-size);
+  height: var(--hit-size);
+  transform: translate(-50%, -50%)
+    translate(calc(var(--radius-x) * cos(var(--a))), calc(var(--radius-y) * sin(var(--a))));
+  opacity: calc(0.6 + 0.4 * sin(var(--a)));
+  background: none;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+}
+
+.orbit[data-ring] li:is(:hover, :focus-within) {
+  opacity: 1;
+  z-index: 1;
+}
+
+.orbit[data-ring] li a {
+  height: 100%;
+  border-radius: 50%;
+}
+
+.orbit[data-ring] img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  max-width: none;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  pointer-events: none;
+}
+
+.orbit[data-ring] h3 {
+  position: absolute;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+@media (max-width: 48rem) {
+  .orbit[data-ring] {
+    --radius-x: min(30vw, 210px);
+    --radius-y: 140px;
+    height: 360px;
+    margin-block: 78px 0;
+  }
+  .orbit[data-ring] ul {
+    animation: none;
+  }
+  .orbit[data-ring] li {
+    --a: calc(90deg + var(--angle));
+  }
+  .orbit[data-ring] .center {
+    width: 41%;
+    overflow-wrap: anywhere;
+    transform: translate(-50%, -50%);
+  }
+}

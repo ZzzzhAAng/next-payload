@@ -35,3 +35,63 @@ body {
   color: var(--color-foreground);
   font-family: var(--font-sans);
 }
+
+:root {
+  --header-height: 78px;
+}
+
+.primary-button, .secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 32px;
+  line-height: 1.4;
+  border-radius: 24px;
+  font-weight: 500;
+  transition: box-shadow 180ms, background-color 180ms;
+}
+
+.primary-button {
+  background: linear-gradient(110deg, #a855f7, #7c3aed 50%, #4f46e5);
+  color: white;
+}
+
+.secondary-button {
+  border: 1px solid rgb(49 46 129 / 25%);
+  background: rgb(99 102 241 / 7%);
+  color: var(--color-heading);
+}
+
+.primary-button:hover, .secondary-button:hover {
+  box-shadow: var(--shadow-card);
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  font: 700 clamp(42px, 14.4vw, 56px) / 1.39 var(--font-heading);
+  letter-spacing: -0.02em;
+  color: var(--color-heading);
+  overflow-wrap: anywhere;
+}
+
+.section-title::after {
+  content: '';
+  flex: 1 0 12%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #828096);
+}
+
+@media (min-width: 64rem) {
+  .section-title {
+    font-size: clamp(56px, 6vw, 72px);
+  }
+}
+
+.section-description {
+  margin-top: 12px;
+  font-size: 18px;
+  line-height: 1.7;
+  color: #7a8699;
+}

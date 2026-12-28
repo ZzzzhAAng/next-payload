@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
-import { Blocks } from '@/components/blocks'
+import { HomeBlocks } from '@/components/home/HomeBlocks'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { getPage, getSiteSettings } from '@/lib/api'
 import { isLocale } from '@/lib/i18n'
@@ -65,7 +65,7 @@ export default async function LocaleHomePage({ params }: PageProps<'/[locale]'>)
           breadcrumbJsonLd([{ name: ui.home, url: canonicalURL(locale, '/') }]),
         ]}
       />
-      <Blocks blocks={page.content[locale]} locale={locale} />
+      <HomeBlocks blocks={page.content[locale]} locale={locale} />
     </>
   )
 }

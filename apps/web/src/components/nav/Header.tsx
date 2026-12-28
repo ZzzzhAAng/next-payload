@@ -2,10 +2,13 @@ import type { Locale, MenuItemDTO, NavigationDTO, SiteSettingsDTO } from '@repo/
 import Link from 'next/link'
 import { Suspense } from 'react'
 
+import { ContactDialog } from '@/components/contact/ContactDialog'
 import { localePath, localeLabels } from '@/lib/i18n'
 import { uiStrings } from '@/lib/ui'
 
 import { LanguageSwitcher } from './LanguageSwitcher'
+import { MobileMenu } from './MobileMenu'
+import { primaryNavigation } from './primaryNavigation'
 
 function NavLink({
   item,
@@ -14,24 +17,18 @@ function NavLink({
 }: {
   item: MenuItemDTO
   locale: Locale
-  className?: string
+  className: string
 }) {
-  if (item.external) {
-    return (
-      <a href={item.href} target="_blank" rel="noreferrer" className={className}>
-        {item.label[locale]}
-      </a>
-    )
-  }
-
-  return (
+  return item.external ? (
+    <a href={item.href} target="_blank" rel="noreferrer" className={className}>
+      {item.label[locale]}
+    </a>
+  ) : (
     <Link href={localePath(locale, item.href)} className={className}>
       {item.label[locale]}
     </Link>
   )
 }
-
-const linkClass = 'text-sm font-medium text-muted transition-colors hover:text-heading'
 
 export function Header({
   locale,
@@ -43,98 +40,77 @@ export function Header({
   settings: SiteSettingsDTO
 }) {
   const ui = uiStrings(locale)
+  const items = primaryNavigation(navigation)
+  const actions = (
+    <>
+      <Suspense fallback={<span className="text-sm text-soft">{localeLabels[locale]}</span>}>
+        <LanguageSwitcher locale={locale} />
+      </Suspense>
+      {settings.email && (
+        <ContactDialog
+          label={ui.contact}
+          heading={ui.contact}
+          locale={locale}
+          email={settings.email}
+          phone={settings.phone}
+          className="rounded-pill bg-linear-135 from-[#6e5bff] to-[#5d8aff] px-6 py-[11px] text-center text-sm font-medium text-white shadow-card hover:brightness-105"
+        />
+      )}
+    </>
+  )
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-4 sm:gap-6 sm:px-6">
-        <Link
-          href={localePath(locale, '/')}
-          className="flex min-w-0 items-center gap-2 truncate font-heading text-xl font-bold text-heading"
-        >
-          {settings.logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- the logo URL is CMS-managed and may be any CDN host
-            <img
-              src={settings.logoUrl}
-              alt={settings.siteName[locale]}
-              className="h-auto max-h-8 w-auto min-w-0 object-contain"
+    <header className="sticky top-0 z-40 flex h-(--header-height) shrink-0 items-center border-b border-border bg-white/95 px-[6%] backdrop-blur">
+      <Link href={localePath(locale, '/')} className="shrink-0 pl-2 font-heading text-xl font-bold">
+        {settings.logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- the logo URL is CMS-managed and may be any CDN host
+          <img src={settings.logoUrl} alt={settings.siteName[locale]} className="h-8 w-auto" />
+        ) : (
+          settings.siteName[locale] || 'SpatialVerse'
+        )}
+      </Link>
+      <nav aria-label="Primary" className="ml-6 hidden items-center gap-2 lg:flex xl:gap-8">
+        {items.map((item) => (
+          <div key={item.id ?? item.href} className="group relative">
+            <NavLink
+              item={item}
+              locale={locale}
+              className="px-2 py-2 text-[15px] font-medium hover:text-accent-strong"
             />
-          ) : (
-            <span>{settings.siteName[locale] || 'SpatialVerse'}</span>
-          )}
-        </Link>
-
-        <nav aria-label="Primary" className="hidden items-center gap-6 md:flex">
-          {navigation.items.map((item) => (
-            <div key={item.id ?? item.href} className="group relative">
-              <NavLink item={item} locale={locale} className={linkClass} />
-              {item.children.length > 0 ? (
-                <div className="invisible absolute left-0 top-full z-50 pt-3 opacity-0 transition-opacity group-hover:visible group-hover:opacity-100">
-                  <ul className="min-w-52 rounded-card border border-border bg-surface p-2 shadow-card">
-                    {item.children.map((child) => (
-                      <li key={child.id ?? child.href}>
-                        <NavLink
-                          item={child}
-                          locale={locale}
-                          className="block rounded-lg px-3 py-2 text-sm text-muted hover:bg-accent/5 hover:text-heading"
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-            </div>
+            {item.children.length > 0 && (
+              <div className="invisible absolute top-full left-0 pt-3 group-focus-within:visible group-hover:visible">
+                <ul className="min-w-44 rounded-card border border-border bg-surface p-2 shadow-card">
+                  {item.children.map((child) => (
+                    <li key={child.id ?? child.href}>
+                      <NavLink
+                        item={child}
+                        locale={locale}
+                        className="block rounded-lg px-3 py-2 text-sm hover:bg-accent/5"
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        ))}
+      </nav>
+      <div className="ml-auto hidden shrink-0 items-center gap-6 whitespace-nowrap lg:flex xl:gap-10">
+        {actions}
+      </div>
+      <MobileMenu label={ui.menu}>
+        <nav className="grid gap-1 px-[6%] pt-5 pb-4">
+          {items.map((item) => (
+            <NavLink
+              key={item.id ?? item.href}
+              item={item}
+              locale={locale}
+              className="py-4 pl-2 text-lg font-medium"
+            />
           ))}
         </nav>
-
-        <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
-          <Suspense
-            fallback={<span className="text-sm text-soft">{localeLabels[locale]}</span>}
-          >
-            <LanguageSwitcher locale={locale} />
-          </Suspense>
-
-          {settings.email ? (
-            <a
-              href={`mailto:${settings.email}`}
-              className="hidden rounded-pill bg-gradient-to-r from-[#6e5bff] to-[#5d8aff] px-6 py-2.5 text-sm font-medium text-white sm:inline-block"
-            >
-              {ui.contact}
-            </a>
-          ) : null}
-
-          <details className="relative md:hidden">
-            <summary className="cursor-pointer list-none rounded-full border border-border px-4 py-1.5 text-sm text-muted">
-              {ui.menu}
-            </summary>
-            <nav className="absolute right-0 top-full z-50 mt-2 w-64 rounded-card border border-border bg-surface p-3 shadow-card">
-              <ul className="space-y-1">
-                {navigation.items.map((item) => (
-                  <li key={item.id ?? item.href}>
-                    <NavLink
-                      item={item}
-                      locale={locale}
-                      className="block rounded-lg px-3 py-2 text-sm text-heading hover:bg-accent/5"
-                    />
-                    {item.children.length > 0 ? (
-                      <ul className="ml-3 border-l border-border pl-3">
-                        {item.children.map((child) => (
-                          <li key={child.id ?? child.href}>
-                            <NavLink
-                              item={child}
-                              locale={locale}
-                              className="block rounded-lg px-2 py-1.5 text-sm text-muted hover:bg-accent/5"
-                            />
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          </details>
-        </div>
-      </div>
+        <div className="grid gap-6 border-t border-border px-[6%] py-7">{actions}</div>
+      </MobileMenu>
     </header>
   )
 }
