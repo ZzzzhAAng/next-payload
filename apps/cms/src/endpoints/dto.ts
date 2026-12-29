@@ -38,7 +38,7 @@ type Upload = null | number | Media | undefined
 
 /**
  * Convert a Payload upload relationship into the public DTO. Media URLs are
- * stored relative to the CMS, so resolve them against the request origin.
+ * stored relative to the CMS, so resolve them against the public media origin.
  */
 export const toMediaDTO = (media: Upload, baseURL?: string): MediaDTO | null => {
   if (!media || typeof media !== 'object' || !media.url) {
@@ -65,7 +65,7 @@ export const toMediaDTO = (media: Upload, baseURL?: string): MediaDTO | null => 
 
 /**
  * The Lexical HTML converter emits Payload media URLs as root-relative paths.
- * Rewrite those attributes against the request origin, leaving regular links
+ * Rewrite those attributes against the public media origin, leaving regular links
  * (which point at front-end routes) untouched.
  */
 const resolveMediaURLsInHTML = (html: string, baseURL: string): string =>

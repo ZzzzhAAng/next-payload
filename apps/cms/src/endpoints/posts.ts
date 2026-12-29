@@ -1,6 +1,7 @@
 import type { Where } from 'payload'
 import type { Endpoint } from 'payload'
 
+import { getMediaOrigin } from '../utilities/media-origin'
 import { toPostDTO, toPostSummaryDTO } from './dto'
 
 export const postsBySlugEndpoint: Endpoint = {
@@ -29,7 +30,7 @@ export const postsBySlugEndpoint: Endpoint = {
       return Response.json({ message: 'Post not found.' }, { status: 404 })
     }
 
-    return Response.json(toPostDTO(post, req.origin))
+    return Response.json(toPostDTO(post, getMediaOrigin(req.origin)))
   },
 }
 
@@ -79,8 +80,9 @@ export const postsListEndpoint: Endpoint = {
       user: req.user,
     })
 
+    const mediaOrigin = getMediaOrigin(req.origin)
     return Response.json({
-      docs: result.docs.map((post) => toPostSummaryDTO(post, req.origin)),
+      docs: result.docs.map((post) => toPostSummaryDTO(post, mediaOrigin)),
       page: result.page ?? page,
       totalPages: result.totalPages,
       totalDocs: result.totalDocs,

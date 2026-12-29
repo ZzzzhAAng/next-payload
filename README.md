@@ -190,8 +190,15 @@ docker run --rm -p 3000:3000 \
 | `apps/cms/.env` | `POSTGRES_PASSWORD` | Compose 初始化本地 PostgreSQL 的密码，需与 `DATABASE_URL` 保持一致 |
 | `apps/cms/.env` | `PAYLOAD_SECRET` | Payload 登录和令牌签名密钥，Payload 必需 |
 | `apps/web/.env.local` | `PAYLOAD_API_URL` | Web 访问 CMS DTO API 的基地址（含 `/api`） |
+| `apps/cms/.env` + `apps/web/.env.local` | `MEDIA_ORIGIN` | 可选，浏览器和图片优化器可访问的媒体源，例如 `https://cms.example.com`，不含 `/api` |
 | `apps/cms/.env` | `WEB_URL` | 可选，Web 前台地址；内容变更时用来调用 `/api/revalidate` |
 | `apps/cms/.env` + `apps/web/.env.local` | `REVALIDATE_SECRET` | 可选，两端一致的共享密钥，用于鉴权 revalidate 请求 |
+
+CMS 优先使用 `MEDIA_ORIGIN`。未配置时，Railway 部署使用 `https://` 加 [`RAILWAY_PUBLIC_DOMAIN`](https://docs.railway.com/variables/reference)，其他环境沿用请求来源。若代理后的请求来源是 `0.0.0.0` 或内网地址，请显式配置公网媒体源。
+
+Web 在构建时使用 `MEDIA_ORIGIN`，默认取 `PAYLOAD_API_URL` 的来源，只优化该来源下的 `/api/media/file/**`。如果 Web 通过内网访问 CMS 或使用独立媒体域名，请在两端设置相同的 `MEDIA_ORIGIN`。
+
+先部署 CMS 并核对 `/api/pages/slug/home` 返回的图片地址，再构建部署 Web。若仍命中旧内容缓存，可向 Web 的 `POST /api/revalidate` 发送 `{"tags":["pages","posts"]}`，使用 `Authorization: Bearer <REVALIDATE_SECRET>` 鉴权。
 
 ## 常用命令
 
@@ -239,7 +246,7 @@ pnpm --filter @repo/cms exec playwright install chromium
 
 `/api/posts/list` 与 `/api/categories/dto` 特意用子路径，避免覆盖 Payload 默认 REST 列表路由（后台 relationship 选择器依赖它）。
 
-`RichTextSectionBlockDTO.html` 已由 CMS 转换好；`MediaDTO.url` 已按请求 origin 补全为绝对地址。不要在 Web 侧再引入 Lexical 或 Payload 类型；`RichTextSection` 的编辑器禁用了无法转换为 HTML 的 relationship 节点。
+`RichTextSectionBlockDTO.html` 已由 CMS 转换好。富文本中的上传文件和 `MediaDTO.url` 共用上文配置的媒体源，保留文件版本参数。不要在 Web 侧再引入 Lexical 或 Payload 类型。`RichTextSection` 的编辑器禁用了无法转换为 HTML 的 relationship 节点。
 
 前台路由：默认语言 `zh`，内容在 `/<locale>/...`（`zh` | `en`）下，`/` 307 到 `/zh`。`/<locale>` 是 slug=home 的 page；其他页面走 `/<locale>/<slug...>`（catch-all，slug 可含 `/`，如 `solutions/ai-agent`）；信息发布列表/详情在 `/<locale>/news|insights|updates[/<slug>]`；草稿预览在 `/<locale>/preview?slug=&type=post|page`。不存在的页面/文章调用 `notFound()`（blocking route，返回 404）。
 

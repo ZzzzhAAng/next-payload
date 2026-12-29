@@ -1,15 +1,12 @@
 import type { NextConfig } from "next";
 
-const payloadAPIURL = (() => {
-  try {
-    return new URL(process.env.PAYLOAD_API_URL ?? "http://localhost:3000/api");
-  } catch {
-    return new URL("http://localhost:3000/api");
-  }
-})();
+// Server-side API requests can use an internal address while images are public.
+const mediaOrigin = new URL(
+  process.env.MEDIA_ORIGIN?.trim() || process.env.PAYLOAD_API_URL || "http://localhost:3000/api",
+);
 
 const isLocalHostname = ["localhost", "127.0.0.1", "[::1]"].includes(
-  payloadAPIURL.hostname,
+  mediaOrigin.hostname,
 );
 
 const nextConfig: NextConfig = {
@@ -31,9 +28,10 @@ const nextConfig: NextConfig = {
     dangerouslyAllowLocalIP: isLocalHostname,
     remotePatterns: [
       {
-        protocol: payloadAPIURL.protocol.replace(":", "") as "http" | "https",
-        hostname: payloadAPIURL.hostname,
-        port: payloadAPIURL.port,
+        protocol: mediaOrigin.protocol.slice(0, -1) as "http" | "https",
+        hostname: mediaOrigin.hostname,
+        port: mediaOrigin.port,
+        pathname: "/api/media/file/**",
       },
     ],
   },

@@ -1,5 +1,6 @@
 import type { Endpoint } from 'payload'
 
+import { getMediaOrigin } from '../utilities/media-origin'
 import { toPageDTO } from './dto'
 
 export const pagesBySlugEndpoint: Endpoint = {
@@ -28,6 +29,6 @@ export const pagesBySlugEndpoint: Endpoint = {
       return Response.json({ message: 'Page not found.' }, { status: 404 })
     }
 
-    return Response.json(toPageDTO(page, req.origin))
+    return Response.json(toPageDTO(page, getMediaOrigin(req.origin)))
   },
 }
