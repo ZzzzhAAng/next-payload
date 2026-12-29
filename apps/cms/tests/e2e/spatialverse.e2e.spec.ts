@@ -61,7 +61,7 @@ for (const width of [320, 390]) {
     const actions = page.locator('main section').first().locator('a')
     await expect(actions).toHaveCount(2)
     for (const action of await actions.all()) await expect(action).toBeInViewport()
-    await header.locator('summary').click()
+    await header.locator(':scope > details > summary').click()
     await header.getByRole('link', { name: '联系我们' }).click()
     await expect(page.getByRole('dialog')).toBeVisible()
     await page.keyboard.press('Escape')
@@ -70,6 +70,51 @@ for (const width of [320, 390]) {
     await expect(page).toHaveURL(`${web}/en?tag=a&tag=b`)
   })
 }
+
+test.describe('Mobile research navigation', () => {
+  test.use({ hasTouch: true })
+
+  for (const locale of ['zh', 'en'] as const) {
+    test(`keeps the research link and exposes all three sections in ${locale}`, async ({ page }) => {
+      const zh = locale === 'zh'
+      await page.setViewportSize({ width: zh ? 390 : 320, height: 720 })
+      await page.goto(`${web}/${locale}`)
+      const menu = page.locator('header > details')
+      const trigger = menu.locator(':scope > summary')
+      const toggle = menu.getByLabel(zh ? '研究与洞察子菜单' : 'Research submenu')
+      const research = menu.getByRole('link', { name: zh ? '研究与洞察' : 'Research', exact: true })
+      const sections = [
+        ['news', zh ? '新闻发布' : 'News'],
+        ['insights', zh ? '行业资讯' : 'Insights'],
+        ['updates', zh ? '最新动态' : 'Updates'],
+      ]
+
+      await trigger.tap()
+      await expect(research).toHaveAttribute('href', `/${locale}/coohomcloud/CoreCompetency/Paper`)
+      await research.focus()
+      await page.keyboard.press('Tab')
+      await expect(toggle).toBeFocused()
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('Tab')
+      await expect(menu.getByRole('link', { name: sections[0][1], exact: true })).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(toggle).toBeFocused()
+
+      for (const [slug, name] of sections) {
+        const link = menu.getByRole('link', { name, exact: true })
+        await expect(link).toBeHidden()
+        await toggle.tap()
+        await expect(link).toHaveAttribute('href', `/${locale}/${slug}`)
+        await link.tap()
+        await expect(page).toHaveURL(`${web}/${locale}/${slug}`)
+        await expect(research).toBeHidden()
+        await trigger.tap()
+      }
+      await research.tap()
+      await expect(page).toHaveURL(`${web}/${locale}/coohomcloud/CoreCompetency/Paper`)
+    })
+  }
+})
 
 test('solution anchors land below the header and reduced motion stops the demos', async ({
   page,

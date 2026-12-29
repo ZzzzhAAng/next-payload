@@ -6,10 +6,20 @@ export function MobileMenu({ label, children }: { label: string; children: React
   return (
     <details
       className="group ml-auto lg:hidden"
-      onKeyDown={(event) => {
-        if (event.key === 'Escape' && !event.currentTarget.querySelector('dialog[open]')) {
-          event.currentTarget.open = false
+      onToggle={(event) => {
+        if (!event.currentTarget.open) {
+          event.currentTarget.querySelectorAll<HTMLDetailsElement>('details[open]').forEach((menu) => {
+            menu.open = false
+          })
         }
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || event.currentTarget.querySelector('dialog[open]')) return
+        if (!(event.target instanceof Element)) return
+        const menu = event.target.closest<HTMLDetailsElement>('details[open]')
+        if (!menu) return
+        menu.open = false
+        menu.querySelector('summary')?.focus()
       }}
       onClick={(event) => {
         if (event.target instanceof Element && event.target.closest('nav a, a[hreflang]')) {
