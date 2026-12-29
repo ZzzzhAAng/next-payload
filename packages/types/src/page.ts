@@ -14,5 +14,8 @@ export function isPageSlug(value: unknown): value is string {
   )
 }
 
+/** Public path for a validated, decoded CMS slug. */
+export const pagePath = (slug: string) => (slug === HOME_SLUG ? '/' : `/${encodeURIComponent(slug)}`)
+
 // Preserve the webhook format for independently deployed CMS and Web versions.
 export const pageTag = (slugOrId: string | number) => `page:${slugOrId}`

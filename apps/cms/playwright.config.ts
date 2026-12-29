@@ -1,30 +1,23 @@
 import { defineConfig, devices } from '@playwright/test'
-
-/**
- * Read environment variables from file.
- * https://github.com/motdotla/dotenv
- */
 import 'dotenv/config'
+import { configureTestDatabase } from './tests/helpers/testDatabase'
 
-/**
- * See https://playwright.dev/docs/test-configuration.
- */
+configureTestDatabase()
+
+const port = Number(process.env.CMS_E2E_PORT || 3100)
+if (!Number.isInteger(port) || port < 1024 || port > 65535 || port === 3000) {
+  throw new Error('CMS_E2E_PORT must be a dedicated port between 1024 and 65535, excluding 3000.')
+}
+const baseURL = `http://127.0.0.1:${port}`
+
 export default defineConfig({
   testDir: './tests/e2e',
-  /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
-  /* Retry on CI only */
   retries: process.env.CI ? 2 : 0,
-  /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 1 : undefined,
-  /* Reporter to use. See https://playwright.dev/docs/test-reporters */
+  workers: 1,
   reporter: 'html',
-  /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
-    /* Base URL to use in actions like `await page.goto('/')`. */
-    // baseURL: 'http://localhost:3000',
-
-    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
+    baseURL,
     trace: 'on-first-retry',
   },
   projects: [
@@ -34,10 +27,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'pnpm dev',
-    reuseExistingServer: true,
-    // The CMS has no public frontend at "/", so probe a route that returns 200.
-    url: 'http://localhost:3000/admin',
+    command: `pnpm exec next dev -H 127.0.0.1 -p ${port}`,
+    reuseExistingServer: false,
+    url: `${baseURL}/admin`,
     timeout: 120_000,
   },
 })

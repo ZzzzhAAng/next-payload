@@ -1,46 +1,18 @@
+import { randomUUID } from 'node:crypto'
 import { getPayload } from 'payload'
-import config from '../../src/payload.config.js'
+import { configureTestDatabase } from './testDatabase'
 
-export const testUser = {
-  email: 'dev@payloadcms.com',
-  password: 'test',
-}
-
-/**
- * Seeds a test user for e2e admin tests.
- */
-export async function seedTestUser(): Promise<void> {
+export async function seedTestUser() {
+  configureTestDatabase()
+  const { default: config } = await import('../../src/payload.config.js')
   const payload = await getPayload({ config })
+  const user = { email: `e2e-${randomUUID()}@example.com`, password: randomUUID() }
+  const { id } = await payload.create({ collection: 'users', data: user })
 
-  // Delete existing test user if any
-  await payload.delete({
-    collection: 'users',
-    where: {
-      email: {
-        equals: testUser.email,
-      },
+  return {
+    user,
+    cleanup: async () => {
+      await payload.delete({ collection: 'users', id })
     },
-  })
-
-  // Create fresh test user
-  await payload.create({
-    collection: 'users',
-    data: testUser,
-  })
-}
-
-/**
- * Cleans up test user after tests
- */
-export async function cleanupTestUser(): Promise<void> {
-  const payload = await getPayload({ config })
-
-  await payload.delete({
-    collection: 'users',
-    where: {
-      email: {
-        equals: testUser.email,
-      },
-    },
-  })
+  }
 }

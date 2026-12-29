@@ -8,6 +8,7 @@ import { pageTag } from '@repo/types/page'
 // Exercise the built app and its actual Next cache against a controllable CMS.
 const pages = new Map()
 const requests = []
+const previews = []
 let siteName = 'Test site'
 const cms = createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost')
@@ -18,6 +19,12 @@ const cms = createServer((req, res) => {
     return res.end(JSON.stringify({ siteName }))
   }
   const slug = decodeURIComponent(url.pathname.slice('/api/pages/slug/'.length))
+  if (url.searchParams.get('draft') === 'true') {
+    previews.push(req.headers.cookie)
+    return res.end(JSON.stringify({
+      id: 8, slug, title: 'Draft', _status: 'draft', content: [{ blockType: 'hero', heading: 'Preview copy' }],
+    }))
+  }
   const heading = pages.get(slug)
   if (heading === 503) return res.writeHead(503).end()
   if (heading === 'invalid-json') return res.end('<html>Unavailable</html>')
@@ -37,6 +44,8 @@ let app, web, base
 before(async () => {
   process.env.PAYLOAD_API_URL = `${await listen(cms)}/api`
   process.env.REVALIDATE_SECRET = 'web-content-test'
+  process.env.SITE_LANGUAGE = 'zh-Hans'
+  process.env.SITE_URL = 'https://www.example.com'
   app = next({ dev: false, hostname: '127.0.0.1' })
   await app.prepare()
   web = createServer(app.getRequestHandler())
@@ -48,8 +57,8 @@ after(async () => {
   await app?.close()
 })
 
-async function html(path, expectedStatus = 200) {
-  const response = await fetch(base + path)
+async function html(path, expectedStatus = 200, headers) {
+  const response = await fetch(base + path, { headers })
   const body = await response.text()
   assert.equal(response.status, expectedStatus, path)
   return body.replaceAll(/<script[^>]*>[\s\S]*?<\/script>/g, '')
@@ -67,7 +76,11 @@ async function invalidate(tags) {
 
 test('uses the runtime CMS for / and permanently redirects /home', async () => {
   pages.set('home', 'Published homepage')
-  assert.match(await html('/'), /Published homepage/)
+  const body = await html('/')
+  assert.match(body, /<title>Published homepage \| Test site<\/title>/)
+  assert.match(body, /<html lang="zh-Hans"/)
+  const canonical = body.match(/rel="canonical" href="([^"]+)"/)?.[1]
+  assert.equal(new URL(canonical).href, 'https://www.example.com/')
   const redirect = await fetch(base + '/home', { redirect: 'manual' })
   assert.equal(redirect.status, 308)
   assert.equal(new URL(redirect.headers.get('location'), base).pathname, '/')
@@ -76,9 +89,35 @@ test('uses the runtime CMS for / and permanently redirects /home', async () => {
 test('encodes a Chinese or space-containing slug exactly once', async () => {
   for (const slug of ['关于', 'our team']) {
     pages.set(slug, 'Correct path')
-    assert.match(await html('/' + encodeURIComponent(slug)), /Correct path/)
-    assert.ok(requests.includes('/api/pages/slug/' + encodeURIComponent(slug)))
+    const path = '/' + encodeURIComponent(slug)
+    const body = await html(path + '?source=campaign')
+    assert.match(body, /<title>Correct path \| Test site<\/title>/)
+    assert.ok(body.includes(`rel="canonical" href="https://www.example.com${path}"`))
+    assert.equal(requests.filter((url) => url === '/api/pages/slug' + path).length, 1)
   }
+})
+
+test('previews are private, not indexed and forward only the Payload token', async () => {
+  const path = '/preview?slug=preview-test'
+  const anonymous = await html(path)
+  assert.match(anonymous, /name="robots" content="noindex, nofollow"/)
+  assert.doesNotMatch(anonymous, /rel="canonical"|Preview copy/)
+  assert.equal(previews.length, 0)
+  for (const token of ['editor-one', 'editor-two']) {
+    const body = await html(path, 200, { Cookie: `other=value; payload-token=${token}` })
+    assert.match(body, /Preview copy/)
+    assert.doesNotMatch(body, /rel="canonical"/)
+  }
+  assert.deepEqual(previews, ['payload-token=editor-one', 'payload-token=editor-two'])
+  await html('/preview-test', 404)
+})
+
+test('a pages notification refreshes cached referring pages', async () => {
+  pages.set('referrer', 'Old reference')
+  assert.match(await html('/referrer'), /Old reference/)
+  pages.set('referrer', 'Changed reference')
+  await invalidate(['pages'])
+  assert.match(await html('/referrer'), /Changed reference/)
 })
 
 test('a transient outage does not poison the page cache or mimic a missing page', async () => {

@@ -1,6 +1,7 @@
 import config from '@/payload.config'
+import { pagesBySlugEndpoint } from '@/endpoints/pages'
 import type { Page, User } from '@/payload-types'
-import { getPayload, type Payload } from 'payload'
+import { getPayload, type Payload, type PayloadRequest } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 let payload: Payload
@@ -11,6 +12,16 @@ let publishedPage: Page
 const suffix = Date.now()
 const draftSlug = `access-test-draft-${suffix}`
 const publishedSlug = `access-test-published-${suffix}`
+
+function readPage(slug: string, user: User | null, draft = false) {
+  return pagesBySlugEndpoint.handler({
+    payload,
+    user,
+    origin: 'http://localhost:3000',
+    routeParams: { slug },
+    searchParams: new URLSearchParams(draft ? 'draft=true' : ''),
+  } as unknown as PayloadRequest)
+}
 
 describe('Pages drafts and access', () => {
   beforeAll(async () => {
@@ -46,8 +57,11 @@ describe('Pages drafts and access', () => {
   })
 
   afterAll(async () => {
-    await payload.delete({ collection: 'pages', where: { slug: { in: [draftSlug, publishedSlug] } } })
-    await payload.delete({ collection: 'users', where: { email: { equals: `pages-access-${suffix}@example.com` } } })
+    await payload.delete({
+      collection: 'pages',
+      where: { slug: { in: [draftSlug, publishedSlug] } },
+    })
+    if (user) await payload.delete({ collection: 'users', id: user.id })
   })
 
   it('creates the draft with draft status', () => {
@@ -101,6 +115,56 @@ describe('Pages drafts and access', () => {
 
     expect(result.totalDocs).toBe(1)
     expect(result.docs[0]._status).toBe('draft')
+  })
+
+  it('requires an authenticated explicit preview for a never-published page', async () => {
+    expect((await readPage(draftSlug, null)).status).toBe(404)
+    expect((await readPage(draftSlug, user)).status).toBe(404)
+    expect((await readPage(draftSlug, null, true)).status).toBe(404)
+    const preview = await readPage(draftSlug, user, true)
+    expect(preview.headers.get('cache-control')).toContain('no-store')
+    expect(await preview.json()).toMatchObject({ _status: 'draft', title: 'Draft page' })
+  })
+
+  it('serves the live version by default, even for an editor with a newer draft', async () => {
+    await payload.update({
+      collection: 'pages',
+      id: publishedPage.id,
+      draft: true,
+      data: { _status: 'draft', title: 'Working copy' },
+    })
+    for (const reader of [null, user]) {
+      const response = await readPage(publishedSlug, reader)
+      expect(await response.json()).toMatchObject({ _status: 'published', title: 'Published page' })
+    }
+    const response = await readPage(publishedSlug, user, true)
+    expect(await response.json()).toMatchObject({ _status: 'draft', title: 'Working copy' })
+  })
+
+  it('normalizes missing text fields in an unfinished draft', async () => {
+    const slug = `unfinished-${suffix}`
+    const unfinished = await payload.create({
+      collection: 'pages',
+      draft: true,
+      data: {
+        slug,
+        // Payload accepts unfinished nested blocks in drafts. Generated block types
+        // describe the required fields of a complete, publishable document.
+        content: [{ blockType: 'hero' }, { blockType: 'richTextSection' }] as Page['content'],
+      },
+    })
+    try {
+      const response = await readPage(slug, user, true)
+      expect(await response.json()).toMatchObject({
+        title: '',
+        content: [
+          { blockType: 'hero', heading: '' },
+          { blockType: 'richTextSection', html: '' },
+        ],
+      })
+    } finally {
+      await payload.delete({ collection: 'pages', id: unfinished.id })
+    }
   })
 
   it('exposes site settings publicly', async () => {

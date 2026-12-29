@@ -12,22 +12,28 @@ export const pagesBySlugEndpoint: Endpoint = {
       return Response.json({ message: 'Missing slug.' }, { status: 400 })
     }
 
+    const draft = req.searchParams.get('draft') === 'true'
+    const headers = draft ? { 'Cache-Control': 'private, no-store' } : undefined
+    const missing = () => Response.json({ message: 'Page not found.' }, { status: 404, headers })
+    if (draft && !req.user) return missing()
+
     const result = await req.payload.find({
       collection: 'pages',
-      where: { slug: { equals: slug } },
+      where: {
+        slug: { equals: slug },
+        ...(!draft && { _status: { equals: 'published' } }),
+      },
       limit: 1,
-      depth: 2,
-      draft: req.searchParams.get('draft') === 'true',
+      depth: 1,
+      populate: { pages: { slug: true, _status: true } },
+      draft,
       overrideAccess: false,
-      user: req.user,
+      // Resolve public relations with public permissions, even for a logged-in editor.
+      user: draft ? req.user : undefined,
     })
 
     const page = result.docs[0]
-
-    if (!page) {
-      return Response.json({ message: 'Page not found.' }, { status: 404 })
-    }
-
-    return Response.json(toPageDTO(page, req.origin))
+    if (!page) return missing()
+    return Response.json(toPageDTO(page, process.env.MEDIA_ORIGIN || req.origin), { headers })
   },
 }

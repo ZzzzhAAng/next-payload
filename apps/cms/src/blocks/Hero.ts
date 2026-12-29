@@ -1,5 +1,7 @@
 import type { Block } from 'payload'
 
+import { imageMimeTypes } from '../collections/Media'
+
 export const Hero: Block = {
   slug: 'hero',
   interfaceName: 'HeroBlock',
@@ -17,6 +19,7 @@ export const Hero: Block = {
       name: 'image',
       type: 'upload',
       relationTo: 'media',
+      filterOptions: { mimeType: { in: imageMimeTypes } },
     },
   ],
 }

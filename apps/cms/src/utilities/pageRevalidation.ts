@@ -44,11 +44,14 @@ export const revalidatePage: CollectionAfterChangeHook<Page> = async ({ context,
     // Saving a new draft, or a draft over a live version, leaves the public page unchanged.
     return
   }
+  // Rich-text links are embedded in other pages' HTML. Refresh those pages only
+  // when the public destination changes, including first publish and withdrawal.
+  if (doc._status !== 'published' || previous !== doc.slug) tags.push('pages')
   await revalidateWeb(req, tags)
 }
 
 export const revalidateDeletedPage: CollectionAfterDeleteHook<Page> = async ({ doc, id, req }) => {
   if (doc._status === 'published') {
-    await revalidateWeb(req, [pageTag(id), pageTag(doc.slug)])
+    await revalidateWeb(req, [pageTag(id), pageTag(doc.slug), 'pages'])
   }
 }

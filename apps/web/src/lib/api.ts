@@ -26,7 +26,8 @@ async function request<T>(url: string, cookie?: string): Promise<T | null> {
   return data as T
 }
 
-export async function getPage(slug: string): Promise<PageDTO | null> {
+// Metadata and the page must use the same snapshot, including on a cache miss.
+export const getPage = cache(async (slug: string): Promise<PageDTO | null> => {
   // Never materialize a CMS-dependent page at build time.
   await connection()
   const url = `${cmsAPIURL()}/pages/slug/${encodeURIComponent(slug)}`
@@ -35,7 +36,12 @@ export async function getPage(slug: string): Promise<PageDTO | null> {
     async () => {
       const page = await request<PageDTO>(url)
       if (page === null) return null
-      if (page.slug !== slug || page._status !== 'published' || !Array.isArray(page.content)) {
+      if (
+        page.slug !== slug ||
+        page._status !== 'published' ||
+        typeof page.title !== 'string' ||
+        !Array.isArray(page.content)
+      ) {
         throw new Error('Unexpected public page DTO')
       }
       return page
@@ -43,7 +49,7 @@ export async function getPage(slug: string): Promise<PageDTO | null> {
     [url],
     { revalidate: 30, tags: ['pages', pageTag(slug)] },
   )()
-}
+})
 
 export async function getDraftPage(slug: string, cookie: string) {
   return request<PageDTO>(`${cmsAPIURL()}/pages/slug/${encodeURIComponent(slug)}?draft=true`, cookie)

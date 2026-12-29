@@ -2,6 +2,11 @@ import { HOME_SLUG } from '@repo/types/page'
 
 import { Blocks } from '@/components/blocks'
 import { getPage, getSiteSettings } from '@/lib/api'
+import { pageMetadata } from '@/lib/metadata'
+
+export function generateMetadata() {
+  return pageMetadata(HOME_SLUG)
+}
 
 export default async function HomePage() {
   const [settings, page] = await Promise.all([getSiteSettings(), getPage(HOME_SLUG)])

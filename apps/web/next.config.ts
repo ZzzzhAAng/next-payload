@@ -1,16 +1,13 @@
 import type { NextConfig } from "next";
 
-const payloadAPIURL = (() => {
-  try {
-    return new URL(process.env.PAYLOAD_API_URL ?? "http://localhost:3000/api");
-  } catch {
-    return new URL("http://localhost:3000/api");
-  }
-})();
-
-const isLocalHostname = ["localhost", "127.0.0.1", "[::1]"].includes(
-  payloadAPIURL.hostname,
+const mediaOrigin = new URL(
+  process.env.MEDIA_ORIGIN || process.env.PAYLOAD_API_URL || "http://localhost:3000/api",
 );
+
+const local = ["localhost", "127.0.0.1", "[::1]"].includes(mediaOrigin.hostname);
+const mediaHosts = new Set([mediaOrigin.hostname]);
+// Without an explicit media host, Next may normalize the local CMS request to localhost.
+if (local && !process.env.MEDIA_ORIGIN) mediaHosts.add("localhost");
 
 // Keep Cache Components off so a partial shell does not send 200 before the CMS
 // lookup finishes. lib/api.ts caches the validated DTOs independently.
@@ -21,14 +18,14 @@ const nextConfig: NextConfig = {
   images: {
     // Media files are served by the CMS; in local development that is a
     // private-network address, which Next.js blocks by default.
-    dangerouslyAllowLocalIP: isLocalHostname,
-    remotePatterns: [
-      {
-        protocol: payloadAPIURL.protocol.replace(":", "") as "http" | "https",
-        hostname: payloadAPIURL.hostname,
-        port: payloadAPIURL.port,
-      },
-    ],
+    dangerouslyAllowLocalIP: local,
+    maximumRedirects: 0,
+    remotePatterns: [...mediaHosts].map((hostname) => ({
+      protocol: mediaOrigin.protocol.slice(0, -1) as "http" | "https",
+      hostname,
+      port: mediaOrigin.port,
+      pathname: "/api/media/file/**",
+    })),
   },
   experimental: {
     agentFeedback: true,

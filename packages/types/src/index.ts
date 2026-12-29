@@ -10,7 +10,7 @@
  */
 
 export type MediaDTO = {
-  /** Absolute URL of the uploaded file. */
+  /** Absolute, versioned public URL of a supported image. */
   url: string
   alt: string
   width: number | null
@@ -21,6 +21,7 @@ export type PageStatus = 'draft' | 'published'
 
 export type HeroBlockDTO = {
   blockType: 'hero'
+  /** Empty for an unfinished draft heading. */
   heading: string
   subheading: string | null
   image: MediaDTO | null
@@ -43,6 +44,7 @@ export type BlockType = BlockDTO['blockType']
 
 export type PageDTO = {
   id: number
+  /** Empty for an unfinished draft title. */
   title: string
   slug: string
   _status: PageStatus

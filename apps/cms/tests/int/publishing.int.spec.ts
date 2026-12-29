@@ -92,6 +92,41 @@ describe('public page paths', () => {
 })
 
 describe('post-commit web notifications', () => {
+  it('refreshes pages for media updates and deletes, but not for new uploads or rolled-back edits', async () => {
+    const data = Buffer.from('Download')
+    const media = await payload.create({
+      collection: 'media',
+      data: { alt: 'Attachment' },
+      file: { data, name: `${randomUUID()}.txt`, mimetype: 'text/plain', size: data.length },
+    })
+    try {
+      const req = await createLocalReq({}, payload)
+      await initTransaction(req)
+      try {
+        await payload.update({ collection: 'media', id: media.id, data: { alt: 'Ignored' }, req })
+      } finally {
+        await killTransaction(req)
+      }
+      expect(send).not.toHaveBeenCalled()
+      await payload.update({ collection: 'media', id: media.id, data: { alt: 'Changed' } })
+      expect(notifications).toEqual([['pages']])
+    } finally {
+      await payload.delete({ collection: 'media', id: media.id })
+    }
+    expect(notifications).toEqual([['pages'], ['pages']])
+  })
+
+  it('keeps ordinary content edits scoped to the edited page', async () => {
+    const slug = randomUUID()
+    const { id } = await publish(slug)
+    await payload.update({
+      collection: 'pages',
+      id,
+      data: { title: 'Updated', _status: 'published' },
+    })
+    expect(notifications[1]).toEqual([pageTag(id), pageTag(slug)])
+  })
+
   it('batches nested changes and a separate reader sees the committed page at delivery', async () => {
     const slug = randomUUID()
     const req = await createLocalReq({}, payload)
@@ -139,7 +174,7 @@ describe('post-commit web notifications', () => {
     const first = '原文 ' + randomUUID()
     const last = '新页面 ' + randomUUID()
     const { id } = await publish(first)
-    expect(notifications).toEqual([[pageTag(id), pageTag(first)]])
+    expect(notifications).toEqual([[pageTag(id), pageTag(first), 'pages']])
     await payload.update({
       collection: 'pages',
       id,
@@ -148,9 +183,9 @@ describe('post-commit web notifications', () => {
     })
     expect(send).toHaveBeenCalledTimes(1)
     await payload.update({ collection: 'pages', id, data: { _status: 'published', slug: last } })
-    expect(notifications[1]).toEqual([pageTag(id), pageTag(first), pageTag(last)])
+    expect(notifications[1]).toEqual([pageTag(id), pageTag(first), pageTag(last), 'pages'])
     await payload.delete({ collection: 'pages', id })
-    expect(notifications[2]).toEqual([pageTag(id), pageTag(last)])
+    expect(notifications[2]).toEqual([pageTag(id), pageTag(last), 'pages'])
   })
 
   it('distinguishes an unpublished page from saving a draft on a live page', async () => {
@@ -164,7 +199,7 @@ describe('post-commit web notifications', () => {
     })
     expect(send).toHaveBeenCalledTimes(1)
     await payload.update({ collection: 'pages', id, data: { _status: 'draft' } })
-    expect(notifications[1]).toEqual([pageTag(id), pageTag(slug)])
+    expect(notifications[1]).toEqual([pageTag(id), pageTag(slug), 'pages'])
   })
 
   it('retries transient webhook failures until the notification succeeds', async () => {

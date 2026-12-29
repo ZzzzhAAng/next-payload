@@ -1,4 +1,5 @@
 import { isPageSlug } from '@repo/types/page'
+import type { Metadata } from 'next'
 import { cookies } from 'next/headers'
 import type { ReactNode } from 'react'
 import { Suspense } from 'react'
@@ -7,6 +8,11 @@ import { Blocks } from '@/components/blocks'
 import { getDraftPage } from '@/lib/api'
 
 type PreviewSearchParams = Promise<Record<string, string | string[] | undefined>>
+
+export const metadata: Metadata = {
+  title: '草稿预览',
+  robots: { index: false, follow: false },
+}
 
 function PreviewMessage({ children }: { children: ReactNode }) {
   return (
@@ -23,12 +29,8 @@ async function PreviewContent({ searchParams }: { searchParams: PreviewSearchPar
     return <PreviewMessage>预览不可用，请检查页面路径是否有效。</PreviewMessage>
   }
 
-  const cookie = (await cookies())
-    .getAll()
-    .map(({ name, value }) => `${name}=${value}`)
-    .join('; ')
-
-  const page = await getDraftPage(slug, cookie)
+  const token = (await cookies()).get('payload-token')
+  const page = token ? await getDraftPage(slug, `payload-token=${token.value}`) : null
 
   if (!page) {
     return (

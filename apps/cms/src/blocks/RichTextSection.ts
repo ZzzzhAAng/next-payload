@@ -1,4 +1,4 @@
-import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { lexicalEditor, LinkFeature } from '@payloadcms/richtext-lexical'
 import type { Block } from 'payload'
 
 export const RichTextSection: Block = {
@@ -13,7 +13,11 @@ export const RichTextSection: Block = {
       // HTML converter, so they are disabled for this field.
       editor: lexicalEditor({
         features: ({ defaultFeatures }) =>
-          defaultFeatures.filter((feature) => feature.key !== 'relationship'),
+          defaultFeatures
+            .filter(({ key }) => key !== 'relationship')
+            .map((feature) =>
+              feature.key === 'link' ? LinkFeature({ enabledCollections: ['pages'] }) : feature,
+            ),
       }),
     },
   ],
