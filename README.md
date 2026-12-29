@@ -1,6 +1,6 @@
 # next-payload
 
-基于 pnpm workspace 的 Next.js 与 Payload CMS 项目：`apps/cms` 负责内容管理与内容 API，`apps/web` 是独立的前台应用。
+这是一个基于 pnpm workspace 的企业内容网站框架。`apps/cms` 负责内容管理与内容 API，`apps/web` 是独立的前台应用。
 
 ## 技术栈
 
@@ -10,7 +10,7 @@
 | `apps/cms` | Payload 3.97、Next.js 16.4.6、React 19.2.9、PostgreSQL、Lexical、Sharp |
 | `apps/web` | Next.js 16.5.3、React 19.3.1、App Router、Tailwind CSS 4 |
 
-两个应用的 Next.js/React 版本各自锁定：CMS 跟随 Payload 的兼容范围，Web 可以独立升级。
+两个应用分别锁定 Next.js 和 React 版本。CMS 跟随 Payload 的兼容范围，Web 可以独立升级。
 
 ## 项目结构
 
@@ -25,7 +25,7 @@
 │   │   ├── src/migrations/     # 提交入库的 PostgreSQL migrations
 │   │   ├── src/utilities/      # revalidate web 等工具
 │   │   ├── src/payload.config.ts
-│   │   └── tests/              # 集成测试与 Playwright E2E
+│   │   └── tests/              # 集成测试、后台 E2E 和跨应用发布测试
 │   └── web/                    # 独立前台：按 DTO 渲染 CMS 内容
 │       └── src/
 │           ├── app/            # /、/[slug]、/preview、/api/revalidate
@@ -40,7 +40,7 @@
 └── package.json
 ```
 
-数据通路：
+前台通过 HTTP 读取内容，CMS 在提交数据库事务后通知前台刷新缓存。
 
 ```text
 apps/web ──HTTP API（DTO 端点）──> apps/cms（Payload）──> PostgreSQL
@@ -49,30 +49,31 @@ apps/web ──HTTP API（DTO 端点）──> apps/cms（Payload）──> Post
                                      └── /api/graphql
 ```
 
-Web 只在 `apps/web/src/lib/api.ts` 中请求 CMS 的 DTO 端点；前台只消费 `@repo/types` 的公共 DTO，不导入 Payload 类型。
+Web 在 `apps/web/src/lib/api.ts` 中请求 CMS 的 DTO 端点。前台只消费 `@repo/types` 的公共 DTO，不导入 Payload 类型。
 
 ## 开始使用
 
 ### 环境要求
 
 - Node.js `>= 26.13.1`（根目录的 `engines.node` 要求）
-- pnpm 11.x；仓库锁定的版本是 `pnpm@11.29.1`
-- PostgreSQL；本地开发使用 `127.0.0.1:5432` 上的 `payload` 数据库
+- pnpm 11.x，仓库锁定 `pnpm@11.29.1`
+- PostgreSQL 18，本地默认使用 `127.0.0.1:5432` 上的 `payload` 数据库。可用 Docker Compose 启动
+- 首次安装依赖和浏览器需要网络。Web 构建会从 Google Fonts 下载 Geist 字体
 
-安装依赖：
+以下命令均从仓库根目录执行。在全新检出中按锁文件安装依赖。
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 ```
 
 ### 1. 配置环境变量
 
 ```bash
-cp apps/cms/.env.example apps/cms/.env
-cp apps/web/.env.example apps/web/.env.local
+cp -n apps/cms/.env.example apps/cms/.env
+cp -n apps/web/.env.example apps/web/.env.local
 ```
 
-编辑 `apps/cms/.env`，至少检查以下内容：
+`-n` 会保留已有文件。首次配置请编辑 `apps/cms/.env`，核对本地数据库连接并填写密钥。
 
 ```dotenv
 POSTGRES_PASSWORD=payload_local_dev
@@ -80,19 +81,19 @@ DATABASE_URL=postgres://payload:payload_local_dev@127.0.0.1:5432/payload
 PAYLOAD_SECRET=<替换为长随机字符串>
 ```
 
-`PAYLOAD_SECRET` 可以用 `openssl rand -hex 32` 生成。数据库密码必须与 `DATABASE_URL` 中的密码一致；如果修改 `POSTGRES_PASSWORD`，同时更新 `DATABASE_URL`。使用已有数据库时，以已有凭据为准。`.env` 和 `.env.local` 已被 git 忽略，不要提交真实凭据。
+用 `openssl rand -hex 32` 生成 `PAYLOAD_SECRET` 并替换占位符。修改 `POSTGRES_PASSWORD` 时同步更新 `DATABASE_URL` 和 `TEST_DATABASE_URL`。使用已有数据库时，以已有凭据为准。`.env` 和 `.env.local` 已被 Git 忽略，请勿提交真实凭据。
 
-如需发布后立即刷新，请将 `apps/cms/.env` 中的 `WEB_URL` 设为 Web 前台地址（本地通常是 `http://localhost:3001`），并为两端设置相同的 `REVALIDATE_SECRET`。缺少任一项时，前台依赖定时重新验证。
+如需发布后立即刷新，将 CMS 的 `WEB_URL` 设为前台地址（本地默认 `http://localhost:3001`），另生成一串随机值，填入两端的 `REVALIDATE_SECRET` 并重启应用。示例文件默认留空，此时前台依赖定时重新验证。`WEB_URL` 也用于后台预览，需要 CMS 服务和编辑人员的浏览器都能访问。
 
 两端的 `MEDIA_ORIGIN` 应指向浏览器和图片优化器都能访问的公开媒体服务，例如 `http://localhost:3000`。只填协议、主机和端口。Web 可单独通过内网 `PAYLOAD_API_URL` 访问 CMS。部署前请将 Web 的 `SITE_URL` 改为前台的正式公开地址，例如 `https://www.example.com`。
 
 ### 2. 启动本地数据库
 
 ```bash
-docker compose --env-file apps/cms/.env -f apps/cms/docker-compose.yml up -d
+docker compose --env-file apps/cms/.env -f apps/cms/docker-compose.yml up -d --wait
 ```
 
-该配置只启动 PostgreSQL 18，数据保存在 `postgres-data` 命名卷中。Compose 从 `apps/cms/.env` 读取 `POSTGRES_PASSWORD`，默认值与 `.env.example` 保持一致。如果本机已有 PostgreSQL，可跳过此步，只需保证 `DATABASE_URL` 指向它；已有服务占用 5432 时不要重复启动数据库。
+该配置只启动 PostgreSQL 18，数据保存在 `postgres-data` 命名卷中。Compose 从 `apps/cms/.env` 读取 `POSTGRES_PASSWORD`。本机已有 PostgreSQL 时可跳过此步。若需另开端口，设置 `POSTGRES_PORT` 并同步调整两个数据库连接串。
 
 ### 3. 启动开发服务
 
@@ -100,14 +101,14 @@ docker compose --env-file apps/cms/.env -f apps/cms/docker-compose.yml up -d
 pnpm dev
 ```
 
-也可以分别启动：
+也可以分别启动两个应用。
 
 ```bash
 pnpm dev:cms   # 仅 CMS
 pnpm dev:web   # 仅 Web
 ```
 
-默认地址：
+开发服务默认使用以下地址。
 
 | 服务 | 地址 |
 | --- | --- |
@@ -116,35 +117,44 @@ pnpm dev:web   # 仅 Web
 | GraphQL | http://localhost:3000/api/graphql |
 | Web 前台 | http://localhost:3001 |
 
-首次启动且 `users` 集合为空时，访问 `/admin` 会进入创建首个管理员的流程。
+首次启动且 `users` 集合为空时，访问 `/admin` 创建首个管理员。在 Pages 中创建 slug 为 `home` 的页面，添加 Hero 并发布，在前台 `/` 检查标题和内容。
 
-开发模式（`NODE_ENV !== 'production'`）下 Payload 仍会用 schema push 自动创建/更新本地表；**生产环境不 push**。首版 migration 位于 `apps/cms/src/migrations/`，对空库执行：
+### 数据库变更
+
+开发模式下 Payload 使用 schema push 同步本地表。生产环境使用 `apps/cms/src/migrations/` 中的迁移，容器启动时不会自动执行。首次迁移使用空库，升级已有站点时先备份并核对迁移历史。
 
 ```bash
+pnpm --filter @repo/cms migrate:status
 pnpm --filter @repo/cms migrate
 ```
 
-修改集合配置后，用 `pnpm --filter @repo/cms migrate:create <name>` 生成新的 migration 并一并提交；`migrate:status` 查看状态，`migrate:down` 回退最近一次 migration。
+修改集合配置后，用 `pnpm --filter @repo/cms migrate:create <name>` 生成迁移，检查 SQL 并一并提交。开发库若已由 schema push 建表，请另建空库演练首版迁移，避免重复建表或清空开发数据。
 
-如果本地开发库已经由 schema push 建好，对同一个库直接 `migrate` 会因表已存在而失败；请换一个空库执行，或先用 `pnpm --filter @repo/cms migrate:fresh` 重建本地库（会清空数据）。
+## 部署 CMS 和 Web
 
-### 构建 CMS 容器镜像
-
-在仓库根目录执行：
+1. 使用同一份已验收的代码。为 Web 配置 `PAYLOAD_API_URL`、`SITE_URL`、`MEDIA_ORIGIN` 和刷新密钥。构建前确认公开媒体来源，修改后重新构建 Web。
+2. 构建 CMS 镜像和 Web。Web 构建无需连接 CMS。
 
 ```bash
 docker build -f apps/cms/Dockerfile -t next-payload-cms .
+pnpm --filter @repo/web build
+```
+
+3. 备份数据库和媒体卷，记录旧镜像、Web 版本和配置。在有完整依赖的部署环境中，向进程注入目标 `DATABASE_URL` 和 `PAYLOAD_SECRET`，按上节执行迁移。确认数据库地址从迁移进程和 CMS 容器内均可达。
+4. 启动 CMS。以下命令从当前终端已导出的环境变量传值，使用默认上传目录和持久卷。
+
+```bash
 docker run --rm -p 3000:3000 \
-  -e DATABASE_URL='postgres://payload:payload_local_dev@host.docker.internal:5432/payload' \
-  -e PAYLOAD_SECRET='<替换为长随机字符串>' \
-  -e MEDIA_ORIGIN='http://localhost:3000' \
+  -e DATABASE_URL -e PAYLOAD_SECRET -e MEDIA_ORIGIN \
+  -e WEB_URL -e REVALIDATE_SECRET \
   -v cms-media:/app/apps/cms/media \
   next-payload-cms
 ```
 
-`apps/cms/Dockerfile` 使用 Next.js standalone 输出和仓库根构建上下文。Linux 上若没有 `host.docker.internal`，请把 `DATABASE_URL` 中的主机改为容器可访问的宿主机地址或数据库服务地址。媒体上传目录通过 `cms-media` 卷持久化。
+5. 在另一个终端或服务进程执行 `pnpm --filter @repo/web start`，默认端口为 3001。先限制管理端访问并创建首个管理员，再验证站点设置、图片、预览和发布。预热内容页后改名，确认新地址立即返回 200，旧地址返回 404。
+6. 切换流量前检查 HTTPS 和反向代理配置。若需回退，暂停写入并保留当前快照。核对旧应用与现有数据结构的兼容性，必要时一起恢复迁移前的数据库及媒体，再切回对应版本并复查页面和图片。
 
-容器不会自动执行数据库迁移：部署前在部署流水线中用目标 `DATABASE_URL`、`PAYLOAD_SECRET`，从仓库根目录执行 `pnpm --filter @repo/cms migrate`，再启动容器。
+容器中的 `localhost` 指向容器自身。按部署网络选择数据库服务名或可达的宿主机地址。`WEB_URL` 要能从 CMS 访问，`MEDIA_ORIGIN` 要能从 Web 图片优化器和浏览器访问。当前登录预览依赖共享 Cookie 的主机名，分域部署前需要单独验证。
 
 ## 环境变量
 
@@ -153,13 +163,14 @@ docker run --rm -p 3000:3000 \
 | `apps/cms/.env` | `DATABASE_URL` | PostgreSQL 连接串，Payload 必需 |
 | `apps/cms/.env` | `POSTGRES_PASSWORD` | Compose 初始化本地 PostgreSQL 的密码，需与 `DATABASE_URL` 保持一致 |
 | `apps/cms/.env` | `PAYLOAD_SECRET` | Payload 登录和令牌签名密钥，Payload 必需 |
+| `apps/cms/.env` | `CMS_MEDIA_DIR` | 可选，上传目录，默认是 CMS 工作目录下的 `media`。自定义时使用有写权限的绝对路径，并同步调整卷挂载 |
 | `apps/web/.env.local` | `PAYLOAD_API_URL` | Web 访问 CMS DTO API 的基地址（含 `/api`） |
 | `apps/cms/.env` + `apps/web/.env.local` | `MEDIA_ORIGIN` | 公开媒体地址，两端保持一致。变更后重建 Web 的图片来源配置 |
 | `apps/web/.env.local` | `SITE_URL` | 前台公开地址，用于生成 canonical。留空时省略 canonical，避免把内部域名写入页面 |
 | `apps/web/.env.local` | `SITE_LANGUAGE` | 单语言网站的 HTML 语言标签，默认 `zh-CN` |
-| `apps/cms/.env` | `TEST_DATABASE_URL` | CMS 集成测试与 E2E 使用的独立本机 PostgreSQL 测试库 |
+| `apps/cms/.env` | `TEST_DATABASE_URL` | 独立的本机 PostgreSQL 测试库。跨应用发布测试还需要该连接用户有 `CREATEDB` 权限 |
 | `apps/cms/.env` | `CMS_E2E_PORT` | 后台 E2E 服务的独立端口，默认 `3100` |
-| `apps/cms/.env` | `WEB_URL` | 可选，Web 前台地址；内容变更时用来调用 `/api/revalidate` |
+| `apps/cms/.env` | `WEB_URL` | Web 前台地址，用于后台预览和调用 `/api/revalidate` |
 | `apps/cms/.env` + `apps/web/.env.local` | `REVALIDATE_SECRET` | 可选，两端一致的共享密钥，用于鉴权 revalidate 请求 |
 
 ## 常用命令
@@ -173,32 +184,64 @@ docker run --rm -p 3000:3000 \
 | `pnpm lint` | 运行全部 workspace 的 lint |
 | `pnpm --filter @repo/cms test:int` | 运行 CMS 集成测试 |
 | `pnpm --filter @repo/web exec node --test tests/content.test.mjs` | 先运行 `pnpm --filter @repo/web build`。使用临时 CMS 接口和生产构建验证响应状态、缓存及故障恢复 |
-| `pnpm --filter @repo/cms test:e2e` | 运行 CMS E2E 测试；需先安装 Playwright 浏览器 |
+| `pnpm --filter @repo/cms test:e2e` | 运行 CMS 后台 E2E 测试，需先安装 Playwright 浏览器 |
+| `pnpm --filter @repo/cms test:publishing` | 用两端生产构建、临时 PostgreSQL 数据库和 Chromium 验证发布与恢复 |
 | `pnpm --filter @repo/cms generate:types` | 根据 Payload 配置重新生成 `src/payload-types.ts` |
 | `pnpm --filter @repo/cms generate:importmap` | 重新生成 Payload Admin import map |
 | `pnpm --filter @repo/cms migrate` | 应用尚未执行的 migration |
 | `pnpm --filter @repo/cms migrate:create <name>` | 按当前配置生成新的 migration |
 | `pnpm --filter @repo/cms migrate:status` | 查看 migration 状态 |
 
-修改 `apps/cms/src/collections/` 或 `payload.config.ts` 后，应重新运行 `generate:types`；如果改动了自定义 Admin 组件，还要重新运行 `generate:importmap`。不要手工编辑生成的 `payload-types.ts` 和 `importMap.js`。
+修改 `apps/cms/src/collections/` 或 `payload.config.ts` 后，应重新运行 `generate:types`。如果改动了自定义 Admin 组件，还要重新运行 `generate:importmap`。不要手工编辑生成的 `payload-types.ts` 和 `importMap.js`。
 
-### 运行 CMS 测试
+## 测试和干净安装验收
 
-集成测试和 Playwright 均要求配置 `TEST_DATABASE_URL`，只接受本机回环地址、以 `_test` 或 `_e2e` 结尾的库名和无查询参数的连接串。测试进程会用它覆盖 `DATABASE_URL` 并关闭对开发前台的刷新通知。使用上面的 Compose 默认配置时，首次准备测试库可运行以下命令。修改过数据库密码时需同步调整连接串。
+### 准备独立测试库
+
+在全新检出中完成上面的冻结安装、环境配置和数据库启动。验收期间无需运行 `pnpm dev`。`TEST_DATABASE_URL` 只接受回环地址、以 `_test` 或 `_e2e` 结尾的库名和无查询参数的连接串。以下命令按 Compose 默认配置创建空库，已有专用库时跳过 `createdb`。密码或端口有变化时同步修改连接串。
 
 ```bash
 docker compose --env-file apps/cms/.env -f apps/cms/docker-compose.yml exec -T postgres createdb -U payload payload_test
 export TEST_DATABASE_URL=postgres://payload:payload_local_dev@127.0.0.1:5432/payload_test
 DATABASE_URL="$TEST_DATABASE_URL" pnpm --filter @repo/cms migrate
 pnpm --filter @repo/cms exec playwright install chromium
-pnpm --filter @repo/cms test
 ```
 
-Playwright 在 `127.0.0.1` 独立启动 CMS。端口被占用时测试会停止，可设置 `CMS_E2E_PORT` 改用空闲端口。每次运行创建唯一用户，清理时仅删除本次创建的用户 ID。
+普通 CMS 测试可直接运行 `pnpm --filter @repo/cms test`。集成测试和后台 E2E 都会覆盖 `DATABASE_URL`，把上传目录设为 `apps/cms/test-results/media` 并关闭开发站刷新通知。后台 E2E 使用专用端口和临时用户，结束时按本次创建的用户 ID 清理。
 
-## CI
+### 完整验收
 
-`.github/workflows/ci.yml` 在 push 到 `main` 和 pull request 时运行。验证任务依次执行数据库迁移、lint、类型检查、生产构建、Web 内容测试、CMS 集成测试和 Playwright E2E。独立任务并行构建 CMS Docker 镜像。
+在同一终端依次执行。Linux 环境缺少浏览器系统依赖时，将安装命令改为 `pnpm --filter @repo/cms exec playwright install --with-deps chromium`。
+
+```bash
+pnpm --filter @repo/cms generate:types
+pnpm --filter @repo/cms generate:importmap
+git diff --exit-code -- apps/cms/src/payload-types.ts 'apps/cms/src/app/(payload)/admin/importMap.js'
+pnpm -r --if-present lint --max-warnings=0
+pnpm typecheck
+pnpm build
+pnpm --filter @repo/web exec node --test tests/content.test.mjs
+pnpm --filter @repo/cms test:int
+pnpm --filter @repo/cms test:publishing
+pnpm --filter @repo/cms test:e2e
+docker build -f apps/cms/Dockerfile .
+```
+
+`test:publishing` 使用测试库连接创建唯一的临时数据库并执行迁移。它使用临时媒体目录、随机回环端口和一次性密钥启动生产模式的 CMS 与 Web。测试会记录 Web 对实际刷新通知的响应，使用 Chromium 检查首次访问、站内链接及同名换图后的像素，并验证事务回滚和 CMS 重启恢复。测试退出时清理临时库、目录和进程。请只在隔离的测试数据库服务上授予建库权限。
+
+Web 内容测试会模拟 503 和无效 JSON，跨应用测试会主动停止 CMS。此时日志中可能出现连接失败或解析错误。以各测试命令的退出码和测试汇总为准。
+
+`.github/workflows/ci.yml` 在推送到 `main` 或创建、更新拉取请求时执行上述检查。CMS 镜像由独立任务并行构建。
+
+### 常见故障
+
+| 现象 | 排查步骤 |
+| --- | --- |
+| 发布后仍显示旧内容 | 检查 CMS 日志中的 `[revalidate]`，从 CMS 所在网络确认能到达 `WEB_URL`。401 时核对两端密钥和代理是否保留 `Authorization` |
+| 页面返回 404 或 500 | 404 时核对发布状态和 slug。500 时检查 Web 到 `PAYLOAD_API_URL` 的连通性、CMS 日志和迁移状态，服务恢复后直接刷新 |
+| 预览失败 | 检查 CMS 登录状态及两端主机名。本地统一使用 `localhost` 或 `127.0.0.1` |
+| 图片无法显示 | 核对媒体文件、目录权限和两端 `MEDIA_ORIGIN`，确认代理允许 `/api/media/file/` 并保留 `v` 参数。修改图片来源后重建 Web |
+| 测试拒绝启动 | 检查测试库名、端口和用户权限。后台端口冲突时将 `CMS_E2E_PORT` 改为 1024–65535 内除 3000 外的空闲端口。跨应用测试前先完成双端构建 |
 
 ## 内容 DTO API
 
