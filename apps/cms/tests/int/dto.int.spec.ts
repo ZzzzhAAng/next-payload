@@ -10,6 +10,7 @@ import type { Payload, PayloadRequest } from 'payload'
 import { getPayload } from 'payload'
 import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { linkText } from '../helpers/linkText'
 
 let payload: Payload
 let page: Page
@@ -26,32 +27,6 @@ async function readPage(slug: string): Promise<PageDTO> {
   } as unknown as PayloadRequest)
   expect(response.status).toBe(200)
   return response.json()
-}
-
-function linkText(
-  value: number | Partial<Page>,
-  url = 'https://example.com/a?x=1&y=2',
-): RichTextSectionBlock {
-  const link = {
-    type: 'link',
-    version: 3,
-    fields: { linkType: 'internal', doc: { relationTo: 'pages', value }, newTab: true },
-    children: [{ type: 'text', version: 1, format: 1, text: 'Target' }],
-  }
-  const external = {
-    ...link,
-    fields: { linkType: 'custom', url },
-    children: [{ type: 'text', version: 1, format: 0, text: 'External' }],
-  }
-  return {
-    blockType: 'richTextSection',
-    richText: {
-      root: {
-        ...richText.root,
-        children: [{ type: 'paragraph', version: 1, children: [link, external] }],
-      },
-    },
-  }
 }
 
 const richText: RichTextSectionBlock['richText'] = {

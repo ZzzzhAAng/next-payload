@@ -1,3 +1,5 @@
+import { resolve } from 'node:path'
+
 /** Never let the test runner inherit a developer's ordinary DATABASE_URL. */
 export function testDatabaseURL(value: string | undefined) {
   if (!value)
@@ -19,5 +21,6 @@ export function testDatabaseURL(value: string | undefined) {
 
 export function configureTestDatabase() {
   process.env.DATABASE_URL = testDatabaseURL(process.env.TEST_DATABASE_URL)
+  process.env.CMS_MEDIA_DIR = resolve(import.meta.dirname, '../../test-results/media')
   process.env.REVALIDATE_SECRET = ''
 }

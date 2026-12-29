@@ -69,8 +69,14 @@ jobs:
       - name: Apply migrations
         run: pnpm --filter @repo/cms migrate
 
+      - name: Check generated CMS files
+        run: |
+          pnpm --filter @repo/cms generate:types
+          pnpm --filter @repo/cms generate:importmap
+          git diff --exit-code -- apps/cms/src/payload-types.ts 'apps/cms/src/app/(payload)/admin/importMap.js'
+
       - name: Lint
-        run: pnpm -r --if-present lint
+        run: pnpm -r --if-present lint --max-warnings=0
 
       - name: Typecheck
         run: pnpm -r --if-present typecheck
@@ -87,6 +93,10 @@ jobs:
 
       - name: Install Playwright Chromium
         run: pnpm --filter @repo/cms exec playwright install --with-deps chromium
+
+      - name: Production publishing tests
+        timeout-minutes: 5
+        run: pnpm --filter @repo/cms test:publishing
 
       - name: E2E tests
         run: pnpm --filter @repo/cms test:e2e
