@@ -82,7 +82,7 @@ PAYLOAD_SECRET=<替换为长随机字符串>
 
 `PAYLOAD_SECRET` 可以用 `openssl rand -hex 32` 生成。数据库密码必须与 `DATABASE_URL` 中的密码一致；如果修改 `POSTGRES_PASSWORD`，同时更新 `DATABASE_URL`。使用已有数据库时，以已有凭据为准。`.env` 和 `.env.local` 已被 git 忽略，不要提交真实凭据。
 
-可选的缓存失效配置：`apps/cms/.env` 与 `apps/web/.env.local` 中的 `REVALIDATE_SECRET` 必须一致；`apps/cms/.env` 的 `WEB_URL` 指向 Web 前台（默认 `http://localhost:3001`）。未配置时 CMS 不会在内容变化后通知前台，前台缓存要等 `cacheLife` 过期。
+要在内容变更后立即刷新缓存，请在 `apps/cms/.env` 和 `apps/web/.env.local` 中设置相同的 `REVALIDATE_SECRET`，并将 CMS 的 `WEB_URL` 指向前台（默认 `http://localhost:3001`）。Web 使用带标签的 `fetch` 缓存公开内容。如果没有收到 CMS 通知，一小时后的下一次请求会触发后台刷新。草稿预览不使用缓存。
 
 ### 2. 启动本地数据库
 
@@ -248,7 +248,9 @@ pnpm --filter @repo/cms exec playwright install chromium
 
 `RichTextSectionBlockDTO.html` 已由 CMS 转换好。富文本中的上传文件和 `MediaDTO.url` 共用上文配置的媒体源，保留文件版本参数。不要在 Web 侧再引入 Lexical 或 Payload 类型。`RichTextSection` 的编辑器禁用了无法转换为 HTML 的 relationship 节点。
 
-前台路由：默认语言 `zh`，内容在 `/<locale>/...`（`zh` | `en`）下，`/` 307 到 `/zh`。`/<locale>` 是 slug=home 的 page；其他页面走 `/<locale>/<slug...>`（catch-all，slug 可含 `/`，如 `solutions/ai-agent`）；信息发布列表/详情在 `/<locale>/news|insights|updates[/<slug>]`；草稿预览在 `/<locale>/preview?slug=&type=post|page`。不存在的页面/文章调用 `notFound()`（blocking route，返回 404）。
+前台默认语言是 `zh`，`/` 以 307 跳转到 `/zh`。`/<locale>`（`zh` 或 `en`）展示 slug 为 `home` 的页面。其他页面使用 `/<locale>/<slug...>`，slug 可含 `/`，例如 `solutions/ai-agent`。资讯栏目使用 `/<locale>/news|insights|updates[/<slug>]`，草稿预览使用 `/<locale>/preview?slug=&type=post|page`。
+
+动态页面和文章详情必须在发送响应头之前校验内容和栏目。缺失内容或栏目不匹配时，`notFound()` 返回 HTTP 404。Web 关闭了 Cache Components，避免[提前发送 200 状态](https://nextjs.org/docs/app/api-reference/file-conventions/loading#status-codes)。修改渲染或加载配置后，请在生产构建上复测状态码和错误页。
 
 测试：`tests/int/contract.int.spec.ts` 断言所有 DTO 端点的响应形状与 `@repo/types` 一致（key 列表用 `expectTypeOf` 与类型绑定）；`tests/e2e/publishing.e2e.spec.ts` 覆盖 草稿→发布→前台可见→metadata/sitemap→修改后 revalidate→删除 的闭环。
 

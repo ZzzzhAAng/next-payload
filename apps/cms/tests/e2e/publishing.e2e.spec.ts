@@ -136,6 +136,27 @@ test.describe('Publishing loop', () => {
     expect(summary).toContain(`- [E2E publish loop](${SITE_URL}/en/news/${slug})`)
   })
 
+  test('missing pages, missing posts and wrong categories return HTTP 404 in both locales', async ({
+    page,
+  }) => {
+    for (const locale of ['zh', 'en']) {
+      const root = `${WEB_URL}/${locale}`
+      const published = await page.goto(`${root}/news/${slug}`)
+      expect(published?.status()).toBe(200)
+      for (const path of [
+        `no-such-page-${suffix}`,
+        `news/no-such-post-${suffix}`,
+        `insights/${slug}`,
+        `updates/${slug}`,
+      ]) {
+        const response = await page.goto(`${root}/${path}`)
+        expect(response?.status(), `${locale}/${path}`).toBe(404)
+        await expect(page.getByRole('heading', { level: 1, name: /404/ })).toBeVisible()
+        await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached()
+      }
+    }
+  })
+
   test('editing the post revalidates the public list and detail', async ({ page }) => {
     await payload.update({ collection: 'posts', id: postId, data: { title_zh: updatedTitle } })
 
@@ -180,15 +201,16 @@ test.describe('Publishing loop', () => {
       await payload.update({ collection: 'posts', id: postId, data: { coverImage: media.id } })
 
       const checkCover = async (alt: string | null) => {
-        for (const [path, selector] of [
-          [pageSlug, 'main'],
-          [`news/${slug}`, 'main article'],
-          ['news', `main article:has(a[href="/zh/news/${slug}"])`],
+        for (const [path, selector, imageSelector] of [
+          [pageSlug, 'main', 'img'],
+          // Related articles have their own covers inside the detail article.
+          [`news/${slug}`, 'main > article', ':scope > img'],
+          ['news', `main article:has(a[href="/zh/news/${slug}"])`, 'img'],
         ]) {
           await page.goto(`${WEB_URL}/zh/${path}`)
           const container = page.locator(selector)
           await expect(container).toContainText(path === pageSlug ? pageSlug : updatedTitle)
-          const image = container.locator('img')
+          const image = container.locator(imageSelector)
           if (alt === null) {
             await expect(image).toHaveCount(0)
           } else {
@@ -291,10 +313,5 @@ test.describe('Publishing loop', () => {
           .catch(() => undefined)
       }
     }
-  })
-
-  test('an unknown page slug answers 404', async ({ request }) => {
-    const missing = await request.get(`${WEB_URL}/zh/no-such-page-${suffix}`)
-    expect(missing.status()).toBe(404)
   })
 })

@@ -6,8 +6,6 @@ import { getPost, getSiteSettings } from '@/lib/api'
 import { isLocale } from '@/lib/i18n'
 import { buildMetadata } from '@/lib/seo/metadata'
 
-export const instant = false
-
 type Props = PageProps<'/[locale]/insights/[slug]'>
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

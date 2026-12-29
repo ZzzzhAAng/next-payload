@@ -9,16 +9,11 @@ import type {
   SiteSettingsDTO,
   SitemapDataDTO,
 } from '@repo/types'
-import { cacheLife, cacheTag } from 'next/cache'
 
 const DEFAULT_CMS_API_URL = 'http://localhost:3000/api'
 
-/**
- * Content is invalidated on demand by CMS hooks (`revalidateTag`). These finite
- * windows are a safety net in case a webhook is missed: after an hour the next
- * request refreshes in the background, and after a day it rebuilds.
- */
-const CONTENT_CACHE_LIFE = { stale: 300, revalidate: 3600, expire: 86400 } as const
+// CMS hooks expire these entries immediately. Refresh hourly if a hook is missed.
+const REVALIDATE_SECONDS = 3600
 
 const EMPTY_NAVIGATION: NavigationDTO = { items: [] }
 
@@ -44,9 +39,10 @@ const EMPTY_SITE_SETTINGS: SiteSettingsDTO = {
 const cmsAPIURL = () =>
   (process.env.PAYLOAD_API_URL ?? DEFAULT_CMS_API_URL).replace(/\/+$/, '')
 
-async function request<T>(path: string): Promise<T | null> {
+async function request<T>(path: string, tags: string[]): Promise<T | null> {
   const response = await fetch(`${cmsAPIURL()}${path}`, {
     headers: { Accept: 'application/json' },
+    next: { tags, revalidate: REVALIDATE_SECONDS },
   })
 
   if (response.status === 404) {
@@ -61,18 +57,11 @@ async function request<T>(path: string): Promise<T | null> {
 }
 
 export async function getPage(slug: string): Promise<PageDTO | null> {
-  'use cache'
-  cacheLife(CONTENT_CACHE_LIFE)
-  cacheTag('pages', `page:${slug}`)
-
   try {
-    const page = await request<PageDTO>(`/pages/slug/${encodeURIComponent(slug)}`)
-
-    if (page) {
-      cacheTag(`page:${page.id}`)
-    }
-
-    return page
+    return await request<PageDTO>(`/pages/slug/${encodeURIComponent(slug)}`, [
+      'pages',
+      `page:${slug}`,
+    ])
   } catch (error) {
     console.error(`[cms] failed to fetch page "${slug}"`, error)
     return null
@@ -80,22 +69,13 @@ export async function getPage(slug: string): Promise<PageDTO | null> {
 }
 
 export async function getPost(slug: string): Promise<PostDTO | null> {
-  'use cache'
-  cacheLife(CONTENT_CACHE_LIFE)
-  cacheTag('posts', `post:${slug}`)
-
   try {
-    const post = await request<PostDTO>(`/posts/slug/${encodeURIComponent(slug)}`)
-
-    if (post) {
-      cacheTag(`post:${post.id}`)
-
-      if (post.category) {
-        cacheTag(`posts:category:${post.category.slug}`)
-      }
-    }
-
-    return post
+    // Category changes can invalidate a previously correct detail URL.
+    return await request<PostDTO>(`/posts/slug/${encodeURIComponent(slug)}`, [
+      'posts',
+      'categories',
+      `post:${slug}`,
+    ])
   } catch (error) {
     console.error(`[cms] failed to fetch post "${slug}"`, error)
     return null
@@ -111,13 +91,8 @@ export type PostsQuery = {
 
 /** Published posts list (newest first), optionally filtered by category. */
 export async function getPosts(query: PostsQuery = {}): Promise<PostListDTO> {
-  'use cache'
-  cacheLife(CONTENT_CACHE_LIFE)
-  cacheTag('posts')
-
-  if (query.category) {
-    cacheTag(`posts:category:${query.category}`)
-  }
+  const tags = ['posts', 'categories']
+  if (query.category) tags.push(`posts:category:${query.category}`)
 
   const params = new URLSearchParams()
 
@@ -129,7 +104,7 @@ export async function getPosts(query: PostsQuery = {}): Promise<PostListDTO> {
 
   try {
     return (
-      (await request<PostListDTO>(`/posts/list${search ? `?${search}` : ''}`)) ??
+      (await request<PostListDTO>(`/posts/list${search ? `?${search}` : ''}`, tags)) ??
       EMPTY_POST_LIST
     )
   } catch (error) {
@@ -139,12 +114,8 @@ export async function getPosts(query: PostsQuery = {}): Promise<PostListDTO> {
 }
 
 export async function getCategories(): Promise<CategoryDTO[]> {
-  'use cache'
-  cacheLife(CONTENT_CACHE_LIFE)
-  cacheTag('categories')
-
   try {
-    return (await request<CategoryDTO[]>('/categories/dto')) ?? []
+    return (await request<CategoryDTO[]>('/categories/dto', ['categories'])) ?? []
   } catch (error) {
     console.error('[cms] failed to fetch categories', error)
     return []
@@ -152,12 +123,10 @@ export async function getCategories(): Promise<CategoryDTO[]> {
 }
 
 export async function getNavigation(): Promise<NavigationDTO> {
-  'use cache'
-  cacheLife(CONTENT_CACHE_LIFE)
-  cacheTag('navigation')
-
   try {
-    return (await request<NavigationDTO>('/globals/navigation/dto')) ?? EMPTY_NAVIGATION
+    return (
+      (await request<NavigationDTO>('/globals/navigation/dto', ['navigation'])) ?? EMPTY_NAVIGATION
+    )
   } catch (error) {
     console.error('[cms] failed to fetch navigation', error)
     return EMPTY_NAVIGATION
@@ -166,12 +135,11 @@ export async function getNavigation(): Promise<NavigationDTO> {
 
 /** Slugs + updatedAt + noindex flags for /sitemap.xml. */
 export async function getSitemapData(): Promise<SitemapDataDTO> {
-  'use cache'
-  cacheLife(CONTENT_CACHE_LIFE)
-  cacheTag('pages', 'posts', 'categories')
-
   try {
-    return (await request<SitemapDataDTO>('/sitemap-data')) ?? EMPTY_SITEMAP_DATA
+    return (
+      (await request<SitemapDataDTO>('/sitemap-data', ['pages', 'posts', 'categories'])) ??
+      EMPTY_SITEMAP_DATA
+    )
   } catch (error) {
     console.error('[cms] failed to fetch sitemap data', error)
     return EMPTY_SITEMAP_DATA
@@ -232,12 +200,11 @@ export async function getDraftPost(slug: string, cookie: string): Promise<PostDT
 }
 
 export async function getSiteSettings(): Promise<SiteSettingsDTO> {
-  'use cache'
-  cacheLife(CONTENT_CACHE_LIFE)
-  cacheTag('site-settings')
-
   try {
-    return (await request<SiteSettingsDTO>('/globals/site-settings/dto')) ?? EMPTY_SITE_SETTINGS
+    return (
+      (await request<SiteSettingsDTO>('/globals/site-settings/dto', ['site-settings'])) ??
+      EMPTY_SITE_SETTINGS
+    )
   } catch (error) {
     console.error('[cms] failed to fetch site settings', error)
     return EMPTY_SITE_SETTINGS

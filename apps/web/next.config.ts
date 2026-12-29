@@ -38,8 +38,10 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
-  cacheComponents: true,
-  partialPrefetching: true,
+  // The prerendered shell sends 200 before a CMS slug can return notFound().
+  // Cache public data in lib/api.ts without streaming that shell.
+  cacheComponents: false,
+  expireTime: 86400,
   turbopack: {
     rules: {
       "*.css": {

@@ -10,10 +10,6 @@ import { buildMetadata } from '@/lib/seo/metadata'
 import { canonicalURL } from '@/lib/site-url'
 import { uiStrings } from '@/lib/ui'
 
-// Dynamic params are not known at build time; let the request block instead
-// of streaming, so missing pages can answer with a real 404 status.
-export const instant = false
-
 export async function generateMetadata({
   params,
 }: PageProps<'/[locale]/[...slug]'>): Promise<Metadata> {
