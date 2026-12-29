@@ -1,7 +1,8 @@
 {
   "name": "@repo/cms",
   "version": "1.0.0",
-  "description": "A blank template to get started with Payload 3.0",
+  "description": "Payload admin and content API for the next-payload workspace",
+  "private": true,
   "license": "MIT",
   "type": "module",
   "scripts": {
