@@ -92,7 +92,7 @@ describe('public page paths', () => {
 })
 
 describe('post-commit web notifications', () => {
-  it('refreshes pages for media updates and deletes, but not for new uploads or rolled-back edits', async () => {
+  it('refreshes pages, articles and site settings for media updates and deletes, but not for new uploads or rolled-back edits', async () => {
     const data = Buffer.from('Download')
     const media = await payload.create({
       collection: 'media',
@@ -109,11 +109,14 @@ describe('post-commit web notifications', () => {
       }
       expect(send).not.toHaveBeenCalled()
       await payload.update({ collection: 'media', id: media.id, data: { alt: 'Changed' } })
-      expect(notifications).toEqual([['pages']])
+      expect(notifications).toEqual([['pages', 'posts', 'site-settings']])
     } finally {
       await payload.delete({ collection: 'media', id: media.id })
     }
-    expect(notifications).toEqual([['pages'], ['pages']])
+    expect(notifications).toEqual([
+      ['pages', 'posts', 'site-settings'],
+      ['pages', 'posts', 'site-settings'],
+    ])
   })
 
   it('keeps ordinary content edits scoped to the edited page', async () => {

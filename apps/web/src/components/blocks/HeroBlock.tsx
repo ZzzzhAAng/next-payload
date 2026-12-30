@@ -4,7 +4,9 @@ import Image from 'next/image'
 export function HeroBlock({ block }: { block: HeroBlockDTO }) {
   return (
     <section className="border-b border-zinc-200 bg-white">
-      <div className="mx-auto grid max-w-5xl gap-10 px-6 py-16 md:grid-cols-2 md:items-center">
+      <div
+        className={`site-width grid gap-10 py-16 md:items-center ${block.image ? 'md:grid-cols-2' : ''}`}
+      >
         <div>
           <h1 className="text-4xl font-semibold tracking-tight text-zinc-900 sm:text-5xl">
             {block.heading}

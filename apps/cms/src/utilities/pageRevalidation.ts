@@ -11,9 +11,13 @@ import { revalidateWeb, revalidationEnabled } from './revalidate'
 
 // previousDoc may be the newest draft, including a slug that was never published.
 // Read the live row in the same transaction, independently of the versions table.
-async function publishedSlug(req: PayloadRequest, id: number) {
+export async function publishedSlug(
+  req: PayloadRequest,
+  id: number,
+  collection: 'pages' | 'posts' = 'pages',
+) {
   const page = await req.payload.db.findOne<Pick<Page, 'id' | 'slug'>>({
-    collection: 'pages',
+    collection,
     req,
     select: { slug: true },
     where: { id: { equals: id }, _status: { equals: 'published' } },

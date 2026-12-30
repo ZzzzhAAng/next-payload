@@ -13,12 +13,12 @@ export const Media: CollectionConfig = {
   hooks: {
     afterChange: [
       async ({ operation, req }) => {
-        if (operation === 'update') await revalidateWeb(req, ['pages'])
+        if (operation === 'update') await revalidateWeb(req, ['pages', 'posts', 'site-settings'])
       },
     ],
     afterDelete: [
       async ({ req }) => {
-        await revalidateWeb(req, ['pages'])
+        await revalidateWeb(req, ['pages', 'posts', 'site-settings'])
       },
     ],
   },

@@ -18,8 +18,9 @@
 .
 ├── apps/
 │   ├── cms/                    # Payload 管理端、REST/GraphQL API 和 CMS 容器配置
-│   │   ├── src/blocks/         # Pages 的 Blocks：Hero、RichTextSection、MediaBlock
-│   │   ├── src/collections/    # Users、Media、Pages
+│   │   ├── src/blocks/         # Pages 的 10 类可组合区块
+│   │   ├── src/collections/    # Users、Media、Pages、Posts、Categories
+│   │   ├── src/fields/         # 图片、链接和 SEO 共享字段
 │   │   ├── src/endpoints/      # DTO 端点与映射
 │   │   ├── src/globals/        # SiteSettings
 │   │   ├── src/migrations/     # 提交入库的 PostgreSQL migrations
@@ -28,7 +29,7 @@
 │   │   └── tests/              # 集成测试、后台 E2E 和跨应用发布测试
 │   └── web/                    # 独立前台：按 DTO 渲染 CMS 内容
 │       └── src/
-│           ├── app/            # /、/[slug]、/preview、/api/revalidate
+│           ├── app/            # /、/[slug]、/posts/*、/preview、/api/revalidate
 │           ├── components/blocks/
 │           └── lib/api.ts
 ├── packages/
@@ -119,9 +120,21 @@ pnpm dev:web   # 仅 Web
 
 首次启动且 `users` 集合为空时，访问 `/admin` 创建首个管理员。在 Pages 中创建 slug 为 `home` 的页面，添加 Hero 并发布，在前台 `/` 检查标题和内容。
 
+### 4. 搭建资讯栏目和企业首页
+
+1. 在 Categories 新建栏目，填写标题和单段 slug，例如 `events`。在 Posts 新建文章，填写标题、全站唯一的文章 slug、栏目和富文本正文，可选填封面与摘要。
+2. 保存草稿后用后台 Preview 查看。发布后访问 `/posts`、`/posts/events` 和 `/posts/events/文章地址`。栏目和文章均按 `sortOrder` 从小到大排列。同序文章按发布时间、ID 倒序。`publishedAt` 首次发布时自动填写，手动选择未来日期也不会延迟公开。
+3. 在 Site Settings 配置站点名、描述、Logo、默认分享图和主导航。每个一级菜单可添加二级菜单。页脚可放链接、版权、邮箱、电话、地址和社交媒体。链接使用站内根路径或完整 HTTP(S) 地址。手填链接在目标改名后需由编辑人员更新。
+4. 在 Pages 拖动区块顺序。首页可以组合 Hero、富文本、图片、视频、卡片网格、统计数据、行动引导、文章列表、联系表单和常见问题。文章列表可限制为单个栏目，留空显示全部栏目，数量可选 1–12。删除栏目之前先调整引用它的文章、最新草稿和文章列表区块。
+5. 在页面或文章的「SEO 与分享」中配置标题、描述、分享图片和禁止索引选项。留空时使用内容标题与站点名、文章摘要或站点描述。分享图按内容设置、文章封面、站点默认图片的顺序选取。
+
+视频区块使用浏览器可播放的直链，支持海报。使用 CMS 媒体库时填写浏览器可访问的完整文件地址。联系表单在浏览器校验姓名、邮箱和留言，生成邮件草稿并打开访客的邮件应用。访客需要自行确认发送，站点不保存留言或代发邮件。
+
 ### 数据库变更
 
 开发模式下 Payload 使用 schema push 同步本地表。生产环境使用 `apps/cms/src/migrations/` 中的迁移，容器启动时不会自动执行。首次迁移使用空库，升级已有站点时先备份并核对迁移历史。
+
+**从 `v0.1.0` 升级前请检查 `posts` 路径。** 文章模块占用 `/posts`。如果已有页面或其最新草稿使用该 slug（忽略大小写），增量迁移 `20261229_063705_articles_and_site` 会中止。请在旧版本调整冲突的页面和草稿并更新相关链接，再执行迁移。开发态自动同步表结构时也请先完成此检查。回退此迁移会移除新增的文章、栏目、区块和设置字段，已有新内容时请先保留完整备份。
 
 ```bash
 pnpm --filter @repo/cms migrate:status
@@ -227,7 +240,7 @@ pnpm --filter @repo/cms test:e2e
 docker build -f apps/cms/Dockerfile .
 ```
 
-`test:publishing` 使用测试库连接创建唯一的临时数据库并执行迁移。它使用临时媒体目录、随机回环端口和一次性密钥启动生产模式的 CMS 与 Web。测试会记录 Web 对实际刷新通知的响应，使用 Chromium 检查首次访问、站内链接及同名换图后的像素，并验证事务回滚和 CMS 重启恢复。测试退出时清理临时库、目录和进程。请只在隔离的测试数据库服务上授予建库权限。
+`test:publishing` 为每组测试创建临时数据库并执行迁移。它使用临时媒体目录、随机回环端口和一次性密钥启动生产模式的 CMS 与 Web。测试记录 Web 对真实刷新通知的响应，使用 Chromium 检查首次访问、跨栏目移动、分页与计数、草稿预览、首页区块、视频播放和同名换图后的像素，并验证事务回滚和 CMS 重启恢复。测试退出时清理临时库、目录和进程。请只在隔离的测试数据库服务上授予建库权限。
 
 Web 内容测试会模拟 503 和无效 JSON，跨应用测试会主动停止 CMS。此时日志中可能出现连接失败或解析错误。以各测试命令的退出码和测试汇总为准。
 
@@ -245,14 +258,18 @@ Web 内容测试会模拟 503 和无效 JSON，跨应用测试会主动停止 CM
 
 ## 内容 DTO API
 
-`apps/web` 通过下面两个端点读取内容，响应分别对应 `@repo/types` 的 `PageDTO` 与 `SiteSettingsDTO`：
+`apps/web` 通过下列端点读取内容，返回类型由 `@repo/types` 维护。
 
 | 端点 | 响应 | 说明 |
 | --- | --- | --- |
-| `GET /api/pages/slug/:slug` | `PageDTO` | 只返回发布内容；已登录可用 `?draft=true` 读取草稿；不可见或不存在时返回 404 |
-| `GET /api/globals/site-settings/dto` | `SiteSettingsDTO` | 站点名 |
+| `GET /api/pages/slug/:slug` | `PageDTO` | 默认返回已发布页面，登录后可加 `?draft=true` 读取草稿 |
+| `GET /api/globals/site-settings/dto` | `SiteSettingsDTO` | 站点信息、导航、页脚、Logo 和默认分享图 |
+| `GET /api/categories/counts` | `CategoryCountDTO[]` | 按栏目顺序返回已发布文章计数，含空栏目 |
+| `GET /api/posts/list?category=events&page=1&limit=9` | `PostListDTO` | 可省略栏目。默认每页 9 篇，支持 1–50 篇。返回 `docs`、`page`、`totalPages` 和 `totalDocs` |
+| `GET /api/posts/slug/:category/:slug` | `PostDTO` | 已发布文章详情，校验当前栏目，改名、移动或撤稿后旧地址返回 404 |
+| `GET /api/posts/preview/:id` | `PostDTO` | 登录后按 ID 读取最新版本，未登录或文章不存在时返回 404 |
 
-默认端点对编辑者和匿名访客都只返回已发布版本。带 `draft=true` 时要求登录，匿名请求返回 404。预览响应带有 `private, no-store`，未填写的标题、Hero 标题和富文本 HTML 使用空字符串。Web 预览只转发 `payload-token`，当前要求两个应用共享登录 Cookie 的主机名。本地开发请统一使用 `localhost` 或统一使用 `127.0.0.1`。
+公开内容接口对编辑者和匿名访客都只返回已发布版本。文章列表忽略草稿参数。预览响应带有 `private, no-store`，未填写的标题、Hero 标题和富文本 HTML 使用空字符串。页面使用 `/preview?slug=...`，文章使用 `/preview?type=post&id=...`。Web 预览只转发 `payload-token`，当前要求两个应用共享登录 Cookie 的主机名。本地开发请统一使用 `localhost` 或统一使用 `127.0.0.1`。
 
 ### 富文本和媒体
 
@@ -263,6 +280,7 @@ Web 内容测试会模拟 503 和无效 JSON，跨应用测试会主动停止 CM
 ### 页面地址
 
 - `/` 读取已发布的 `home`，`/home` 永久重定向到 `/`。首页确实不存在时显示创建引导。其他公开页面使用 `/<slug>`，缺页或未发布返回 HTTP 404。
+- `/posts` 和 `/posts/<category>` 支持 `?page=2` 分页，详情使用 `/posts/<category>/<slug>`。空栏目第一页返回 200，未知栏目、无效页码、越界页码和不可见文章返回 404。
 - CMS 保存未编码的单段 slug，最长 200 个 UTF-16 代码单元。支持中文、字母、数字、连字符、下划线、非开头的句点和内部空格。区分大小写，首页只用小写 `home`。斜杠、百分号、首尾空格和系统保留名（如 `preview`、`api`、`_next`）不能用于发布。
 - 两端共用 `@repo/types/page`。Web 在构造 CMS 请求时编码一次。已有不合规地址需由编辑者在重新发布前修改，系统不会批量改写现有数据。
 - 首页和内容页使用页面标题与站点名生成标题，canonical 只包含公开地址和规范路径。草稿预览设置 `noindex, nofollow`，未发布首页的引导页设置 `noindex`。
@@ -273,7 +291,16 @@ Web 按请求渲染页面，构建时无需启动 CMS。为保留缺页和服务
 
 CMS 请求超时时间为 5 秒。网络错误、服务异常和无效响应不会作为缺页写入缓存。冷缓存下页面读取失败返回 HTTP 500，提供重新加载按钮。站点名读取失败时只在当前渲染使用默认值。
 
-CMS 在 PostgreSQL 事务内合并受影响的标签，提交成功后通知 Web，回滚时丢弃。仅保存草稿不刷新公开页面。正文更新只刷新对应页面。首次发布、改名、撤稿和删除会覆盖相关的新旧公开地址，并刷新全部页面缓存以更新其他页面内的链接。修改或删除媒体也会刷新全部页面缓存。Web 收到有效通知后立即使对应缓存过期。站点设置单独刷新。
+CMS 在 PostgreSQL 事务内合并受影响的标签，提交成功后通知 Web，回滚时丢弃。仅保存草稿不刷新公开内容。Web 收到有效通知后立即使对应缓存过期。
+
+| 操作 | 刷新范围 |
+| --- | --- |
+| 编辑页面正文 | 对应页面 |
+| 发布页面、改名、撤稿或删除 | 新旧地址及引用内部链接的页面和文章详情 |
+| 文章发布、编辑、跨栏目移动、撤稿或删除 | 文章详情、所有分页列表、栏目计数及页面中的文章列表区块，共用 `posts` 标签 |
+| 栏目变更 | 文章与页面，包含页面区块中引用的栏目地址 |
+| 修改或删除媒体 | 页面、文章、站点设置 |
+| 站点设置变更 | 站点信息、导航、页脚和默认分享信息 |
 
 通知单次超时 1 秒，网络故障、HTTP 429 或 5xx 最多再试两次。通知失败不会回滚已提交的内容。重试在当前进程内执行，进程中断或重试耗尽时依赖定时重新验证。多实例部署需要协调各 Web 实例的缓存失效。
 

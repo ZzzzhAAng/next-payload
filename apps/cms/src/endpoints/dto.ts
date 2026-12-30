@@ -5,18 +5,21 @@ import {
   type HTMLConvertersFunction,
 } from '@payloadcms/richtext-lexical/html'
 import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical'
-import type { BlockDTO, MediaDTO, PageDTO, SiteSettingsDTO } from '@repo/types'
-import { isPageSlug, pagePath } from '@repo/types/page'
+import type {
+  BlockDTO,
+  CategoryDTO,
+  LinkDTO,
+  MediaDTO,
+  PageDTO,
+  PostDTO,
+  PostCardDTO,
+  SEODTO,
+  SiteSettingsDTO,
+} from '@repo/types'
+import { isPageSlug, isSiteLink, pagePath } from '@repo/types/page'
 
 import { imageMimeTypes } from '../collections/Media'
-import type {
-  HeroBlock,
-  Media,
-  MediaBlock,
-  Page,
-  RichTextSectionBlock,
-  SiteSetting,
-} from '../payload-types'
+import type { Category, Media, Post, Page, SiteSetting } from '../payload-types'
 
 type Upload = null | number | Media | undefined
 
@@ -85,10 +88,35 @@ const converters =
     },
   })
 
-const toBlockDTO = (
-  block: HeroBlock | MediaBlock | RichTextSectionBlock,
-  origin: string,
-): BlockDTO => {
+function html(value: unknown, origin: string) {
+  if (!value) return ''
+  return convertLexicalToHTML({
+    data: value as SerializedEditorState,
+    converters: converters(origin),
+    disableContainer: true,
+  })
+}
+
+function toSEO(seo: Page['seo'], origin: string): SEODTO {
+  return {
+    title: seo?.title || null,
+    description: seo?.description || null,
+    image: toMediaDTO(seo?.image, origin),
+    noIndex: seo?.noIndex === true,
+  }
+}
+
+const categoryDTO = (category?: Category | number | null): CategoryDTO | null =>
+  category && typeof category === 'object'
+    ? { id: category.id, title: category.title, slug: category.slug }
+    : null
+
+type LinkFields = { label: string; href: string }
+function link({ label, href }: LinkFields): LinkDTO {
+  return { label: label ?? '', href: isSiteLink(href) ? href : '' }
+}
+
+const toBlockDTO = (block: NonNullable<Page['content']>[number], origin: string): BlockDTO => {
   switch (block.blockType) {
     case 'hero':
       return {
@@ -100,17 +128,70 @@ const toBlockDTO = (
     case 'richTextSection':
       return {
         blockType: 'richTextSection',
-        html: convertLexicalToHTML({
-          data: block.richText as unknown as SerializedEditorState,
-          converters: converters(origin),
-          disableContainer: true,
-        }),
+        html: html(block.richText, origin),
       }
     case 'mediaBlock':
       return {
         blockType: 'mediaBlock',
         media: toMediaDTO(block.media, origin),
         caption: block.caption ?? null,
+      }
+    case 'video':
+      return {
+        blockType: block.blockType,
+        heading: block.heading ?? '',
+        src: isSiteLink(block.src) ? block.src : '',
+        poster: toMediaDTO(block.poster, origin),
+      }
+    case 'cardGrid':
+      return {
+        blockType: block.blockType,
+        heading: block.heading ?? '',
+        cards: (block.cards ?? []).map((card) => ({
+          title: card.title ?? '',
+          description: card.description ?? '',
+          href: isSiteLink(card.href) ? card.href : null,
+          image: toMediaDTO(card.image, origin),
+        })),
+      }
+    case 'stats':
+      return {
+        blockType: block.blockType,
+        heading: block.heading ?? '',
+        items: (block.items ?? []).map(({ label, value }) => ({
+          label: label ?? '',
+          value: value ?? '',
+        })),
+      }
+    case 'callToAction':
+      return {
+        blockType: block.blockType,
+        heading: block.heading ?? '',
+        description: block.description ?? '',
+        link: link(block),
+      }
+    case 'postList':
+      return {
+        blockType: block.blockType,
+        heading: block.heading ?? '',
+        category: categoryDTO(block.category),
+        limit:
+          Number.isInteger(block.limit) && block.limit > 0 && block.limit <= 12 ? block.limit : 3,
+      }
+    case 'contactForm':
+      return {
+        blockType: block.blockType,
+        heading: block.heading ?? '',
+        recipient: block.recipient ?? '',
+      }
+    case 'faq':
+      return {
+        blockType: block.blockType,
+        heading: block.heading ?? '',
+        items: (block.items ?? []).map(({ question, answer }) => ({
+          question: question ?? '',
+          answer: answer ?? '',
+        })),
       }
     default: {
       const exhaustiveCheck: never = block
@@ -125,9 +206,53 @@ export const toPageDTO = (page: Page, origin: string): PageDTO => ({
   title: page.title ?? '',
   slug: page.slug,
   _status: page._status === 'published' ? 'published' : 'draft',
+  seo: toSEO(page.seo, origin),
   content: (page.content ?? []).map((block) => toBlockDTO(block, origin)),
 })
 
-export const toSiteSettingsDTO = (settings: SiteSetting): SiteSettingsDTO => ({
+type CardFields = Pick<
+  Post,
+  'id' | 'slug' | 'title' | 'publishedAt' | 'excerpt' | 'category' | 'cover'
+>
+
+function postFields(post: CardFields, origin: string) {
+  return {
+    id: post.id,
+    slug: post.slug ?? '',
+    title: post.title ?? '',
+    publishedAt: post.publishedAt ?? null,
+    excerpt: post.excerpt ?? null,
+    cover: toMediaDTO(post.cover, origin),
+  }
+}
+
+export function toPostCardDTO(post: CardFields, origin: string): PostCardDTO {
+  const category = categoryDTO(post.category)
+  if (!category) throw new Error('Missing published post category')
+  return { ...postFields(post, origin), category }
+}
+
+export const toPostDTO = (post: Post, origin: string): PostDTO => ({
+  ...postFields(post, origin),
+  category: categoryDTO(post.category),
+  _status: post._status === 'published' ? 'published' : 'draft',
+  html: html(post.body, origin),
+  seo: toSEO(post.seo, origin),
+})
+
+export const toSiteSettingsDTO = (settings: SiteSetting, origin: string): SiteSettingsDTO => ({
   siteName: settings.siteName ?? null,
+  description: settings.description ?? null,
+  logo: toMediaDTO(settings.logo, origin),
+  shareImage: toMediaDTO(settings.shareImage, origin),
+  navigation: (settings.navigation ?? []).map((item) => ({
+    ...link(item),
+    children: (item.children ?? []).map(link),
+  })),
+  footerLinks: (settings.footerLinks ?? []).map(link),
+  socialLinks: (settings.socialLinks ?? []).map(link),
+  copyright: settings.copyright ?? null,
+  email: settings.email ?? null,
+  phone: settings.phone ?? null,
+  address: settings.address ?? null,
 })

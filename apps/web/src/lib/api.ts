@@ -1,7 +1,7 @@
 import 'server-only'
 
-import type { PageDTO, SiteSettingsDTO } from '@repo/types'
-import { pageTag } from '@repo/types/page'
+import type { CategoryCountDTO, PageDTO, PostDTO, PostListDTO, SiteSettingsDTO } from '@repo/types'
+import { pageTag, postsPerPage } from '@repo/types/page'
 import { unstable_cache } from 'next/cache'
 import { connection } from 'next/server'
 import { cache } from 'react'
@@ -52,7 +52,10 @@ export const getPage = cache(async (slug: string): Promise<PageDTO | null> => {
 })
 
 export async function getDraftPage(slug: string, cookie: string) {
-  return request<PageDTO>(`${cmsAPIURL()}/pages/slug/${encodeURIComponent(slug)}?draft=true`, cookie)
+  return request<PageDTO>(
+    `${cmsAPIURL()}/pages/slug/${encodeURIComponent(slug)}?draft=true`,
+    cookie,
+  )
 }
 
 const cachedSiteSettings = unstable_cache(
@@ -77,3 +80,69 @@ export const getSiteSettings = cache(async (): Promise<SiteSettingsDTO> => {
     return { siteName: null }
   }
 })
+
+// One post change can affect both categories, counts and any embedded list.
+// Cache the list separately from the page so embeds never retain a stale copy.
+async function articleData<T>(
+  path: string,
+  validate: (data: T) => boolean,
+  tags: string[] = ['posts'],
+) {
+  await connection()
+  const url = cmsAPIURL() + path
+  return unstable_cache(
+    async () => {
+      const data = await request<T>(url)
+      if (data !== null && !validate(data)) throw new Error('Unexpected article DTO')
+      return data
+    },
+    [url],
+    { revalidate: 30, tags },
+  )()
+}
+
+export const getCategories = cache(async () => {
+  const data = await articleData<CategoryCountDTO[]>(
+    '/categories/counts',
+    (items) =>
+      Array.isArray(items) &&
+      items.every((item) => typeof item.slug === 'string' && Number.isInteger(item.count)),
+  )
+  if (!data) throw new Error('Category data unavailable')
+  return data
+})
+
+export const getPosts = cache(async (category?: string, page = 1, limit = postsPerPage) => {
+  const query = new URLSearchParams({ page: String(page), limit: String(limit) })
+  if (category) query.set('category', category)
+  return articleData<PostListDTO>(
+    `/posts/list?${query}`,
+    (list) =>
+      list.page === page &&
+      Number.isInteger(list.totalDocs) &&
+      Number.isInteger(list.totalPages) &&
+      Array.isArray(list.docs) &&
+      list.docs.every(
+        (post) =>
+          typeof post.slug === 'string' &&
+          typeof post.category?.slug === 'string' &&
+          (!category || post.category.slug === category),
+      ),
+  )
+})
+
+export const getPost = cache(async (category: string, slug: string) =>
+  articleData<PostDTO>(
+    `/posts/slug/${encodeURIComponent(category)}/${encodeURIComponent(slug)}`,
+    (post) =>
+      post._status === 'published' &&
+      post.category?.slug === category &&
+      post.slug === slug &&
+      typeof post.html === 'string',
+    // A linked page may be renamed or withdrawn without editing this article.
+    ['posts', 'pages'],
+  ),
+)
+
+export const getDraftPost = (id: number, cookie: string) =>
+  request<PostDTO>(`${cmsAPIURL()}/posts/preview/${id}`, cookie)

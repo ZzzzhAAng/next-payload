@@ -40,4 +40,17 @@ test.describe('Admin Panel', () => {
     const editViewArtifact = page.locator('input[name="email"]')
     await expect(editViewArtifact).toBeVisible()
   })
+
+  test('can open the category, article and site settings editors', async () => {
+    await page.goto('/admin/collections/categories/create')
+    await expect(page.locator('input[name="slug"]')).toBeVisible()
+    await page.goto('/admin/collections/posts/create')
+    await expect(page.locator('input[name="title"]')).toBeVisible()
+    await expect(page.locator('#field-category')).toBeVisible()
+    await expect(page.locator('[contenteditable="true"][role="textbox"]')).toBeEditable()
+    await expect(page.getByRole('heading', { name: 'SEO 与分享' })).toBeVisible()
+    await page.goto('/admin/globals/site-settings')
+    await expect(page.locator('input[name="siteName"]')).toBeVisible()
+    await expect(page.locator('input[name="copyright"]')).toBeVisible()
+  })
 })

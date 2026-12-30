@@ -4,6 +4,8 @@ import type { CollectionConfig } from 'payload'
 import { Hero } from '../blocks/Hero'
 import { MediaBlock } from '../blocks/MediaBlock'
 import { RichTextSection } from '../blocks/RichTextSection'
+import { siteBlocks } from '../blocks/SiteBlocks'
+import { seoField } from '../fields/content'
 import { pagesBySlugEndpoint } from '../endpoints/pages'
 import {
   rememberPublishedSlug,
@@ -74,8 +76,9 @@ export const Pages: CollectionConfig = {
     {
       name: 'content',
       type: 'blocks',
-      blocks: [Hero, RichTextSection, MediaBlock],
+      blocks: [Hero, RichTextSection, MediaBlock, ...siteBlocks],
     },
+    seoField(),
   ],
   versions: {
     drafts: true,

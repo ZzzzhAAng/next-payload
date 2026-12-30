@@ -1,37 +1,11 @@
 import { pagePath, pageTag } from '@repo/types/page'
 import assert from 'node:assert/strict'
-import { after, before, beforeEach, test } from 'node:test'
+import { test } from 'node:test'
 import { createLocalReq, initTransaction, killTransaction } from 'payload'
 import sharp from 'sharp'
 
 import { linkText } from '../helpers/linkText'
-import { startStack } from './stack'
-
-const cleanup = new AsyncDisposableStack()
-let stack: Awaited<ReturnType<typeof startStack>>
-
-before(async () => {
-  stack = await startStack(cleanup)
-})
-after(() => cleanup.disposeAsync())
-beforeEach(() => {
-  stack.deliveries.length = 0
-})
-
-function acknowledged(...tags: string[]) {
-  const [delivery] = stack.deliveries
-  assert.equal(stack.deliveries.length, 1, JSON.stringify(stack.deliveries))
-  assert.equal(delivery.status, 200)
-  for (const tag of tags) assert.ok(delivery.tags.includes(tag), `Missing tag ${tag}`)
-  stack.deliveries.length = 0
-}
-
-// No retries or polling for content. The very first HTTP response must be correct.
-async function visit(path: string, status = 200) {
-  const response = await stack.page.goto(path)
-  assert.equal(response?.status(), status, path)
-  return stack.page.locator('main').innerText()
-}
+import { stack, acknowledged, visit } from './fixture'
 
 const published = (title: string) => ({
   title,

@@ -346,7 +346,17 @@ describe('DTO mapping', () => {
       siteName: 'Demo site',
     } as unknown as SiteSetting
 
-    expect(toSiteSettingsDTO(settings)).toEqual({
+    expect(toSiteSettingsDTO(settings, 'http://localhost:3000')).toEqual({
+      description: null,
+      logo: null,
+      shareImage: null,
+      navigation: [],
+      footerLinks: [],
+      socialLinks: [],
+      copyright: null,
+      email: null,
+      phone: null,
+      address: null,
       siteName: 'Demo site',
     })
   })

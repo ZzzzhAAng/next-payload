@@ -13,6 +13,6 @@ export const siteSettingsDTOEndpoint: Endpoint = {
       user: req.user,
     })
 
-    return Response.json(toSiteSettingsDTO(settings))
+    return Response.json(toSiteSettingsDTO(settings, process.env.MEDIA_ORIGIN || req.origin))
   },
 }
