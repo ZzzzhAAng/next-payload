@@ -13,7 +13,12 @@ if (local && !process.env.MEDIA_ORIGIN) mediaHosts.add("localhost");
 // lookup finishes. lib/api.ts caches the validated DTOs independently.
 const nextConfig: NextConfig = {
   async redirects() {
-    return [{ source: "/home", destination: "/", permanent: true }];
+    return [
+      { source: "/", destination: "/zh", permanent: true },
+      { source: "/home", destination: "/zh", permanent: true },
+      { source: "/:lang(zh|en)/home", destination: "/:lang", permanent: true },
+      { source: "/preview", destination: "/zh/preview", permanent: true },
+    ];
   },
   images: {
     // Media files are served by the CMS; in local development that is a

@@ -9,9 +9,9 @@ export const imageField = (name: string): Field => ({
   filterOptions: { mimeType: { in: imageMimeTypes } },
 })
 
-export const seoField = (): Field => ({
-  name: 'seo',
-  label: 'SEO 与分享',
+export const seoField = (name = 'seo'): Field => ({
+  name,
+  label: name === 'seo' ? '中文 SEO 与分享' : '英文 SEO 与分享',
   type: 'group',
   fields: [
     { name: 'title', type: 'text' },
@@ -30,7 +30,8 @@ export const urlField = (name = 'href', required = true): Field => ({
     (!required && !value) || isSiteLink(value) || '请输入有效的站内路径或 HTTP(S) 地址。',
 })
 
-export const linkFields = (): Field[] => [
+export const linkFields = (bilingual = false): Field[] => [
   { name: 'label', type: 'text', required: true },
+  ...(bilingual ? [{ name: 'labelEn', type: 'text' as const, label: '英文标签' }] : []),
   urlField(),
 ]

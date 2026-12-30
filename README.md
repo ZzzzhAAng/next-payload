@@ -29,7 +29,7 @@
 │   │   └── tests/              # 集成测试、后台 E2E 和跨应用发布测试
 │   └── web/                    # 独立前台：按 DTO 渲染 CMS 内容
 │       └── src/
-│           ├── app/            # /、/[slug]、/posts/*、/preview、/api/revalidate
+│           ├── app/            # /zh、/en、搜索发现文件、/api/revalidate
 │           ├── components/blocks/
 │           └── lib/api.ts
 ├── packages/
@@ -118,23 +118,35 @@ pnpm dev:web   # 仅 Web
 | GraphQL | http://localhost:3000/api/graphql |
 | Web 前台 | http://localhost:3001 |
 
-首次启动且 `users` 集合为空时，访问 `/admin` 创建首个管理员。在 Pages 中创建 slug 为 `home` 的页面，添加 Hero 并发布，在前台 `/` 检查标题和内容。
+首次启动且 `users` 集合为空时，访问 `/admin` 创建首个管理员。在 Pages 中创建 slug 为 `home` 的页面，添加 Hero 并发布，在前台 `/zh` 检查标题和内容。
 
 ### 4. 搭建资讯栏目和企业首页
 
 1. 在 Categories 新建栏目，填写标题和单段 slug，例如 `events`。在 Posts 新建文章，填写标题、全站唯一的文章 slug、栏目和富文本正文，可选填封面与摘要。
-2. 保存草稿后用后台 Preview 查看。发布后访问 `/posts`、`/posts/events` 和 `/posts/events/文章地址`。栏目和文章均按 `sortOrder` 从小到大排列。同序文章按发布时间、ID 倒序。`publishedAt` 首次发布时自动填写，手动选择未来日期也不会延迟公开。
+2. 保存草稿后用后台 Preview 查看。发布后访问 `/zh/posts`、`/zh/posts/events` 和 `/zh/posts/events/文章地址`。栏目和文章均按 `sortOrder` 从小到大排列。同序文章按发布时间、ID 倒序。`publishedAt` 首次发布时自动填写，手动选择未来日期也不会延迟公开。
 3. 在 Site Settings 配置站点名、描述、Logo、默认分享图和主导航。每个一级菜单可添加二级菜单。页脚可放链接、版权、邮箱、电话、地址和社交媒体。链接使用站内根路径或完整 HTTP(S) 地址。手填链接在目标改名后需由编辑人员更新。
 4. 在 Pages 拖动区块顺序。首页可以组合 Hero、富文本、图片、视频、卡片网格、统计数据、行动引导、文章列表、联系表单和常见问题。文章列表可限制为单个栏目，留空显示全部栏目，数量可选 1–12。删除栏目之前先调整引用它的文章、最新草稿和文章列表区块。
-5. 在页面或文章的「SEO 与分享」中配置标题、描述、分享图片和禁止索引选项。留空时使用内容标题与站点名、文章摘要或站点描述。分享图按内容设置、文章封面、站点默认图片的顺序选取。
+5. 在页面或文章的中英文 SEO 与分享字段中配置标题、描述、分享图片和禁止索引选项。留空时使用内容标题与站点名、文章摘要或站点描述。分享图按内容设置、文章封面、站点默认图片的顺序选取。
 
 视频区块使用浏览器可播放的直链，支持海报。使用 CMS 媒体库时填写浏览器可访问的完整文件地址。联系表单在浏览器校验姓名、邮箱和留言，生成邮件草稿并打开访客的邮件应用。访客需要自行确认发送，站点不保存留言或代发邮件。
+
+### 5. 编辑中英文版本
+
+同一条页面或文章共用地址、发布状态和版本记录。原有的 `title`、`content`、`body`、`excerpt` 和 `seo` 维护中文，对应英文使用 `titleEn`、`contentEn`、`bodyEn`、`excerptEn` 和 `seoEn`。页面两种语言可独立安排区块。文章共用封面、栏目、排序和发布时间。栏目名、站点名、描述、菜单文字、页脚文案和地址有英文选项，留空时使用中文。
+
+- **编辑与发布**　在后台预览打开中文版本，通过页头切换语言检查英文草稿。发布时会同时发布两种语言的当前草稿，恢复历史版本也会同时恢复该版本的两种语言。审核时请核对两份内容。
+- **缺少译文**　英文标题和非空英文正文齐全后，英文详情才展示译文。未完成时，英文地址展示中文原文和翻译提示，设置 `noindex`，canonical 指向中文地址。英文列表卡片使用原文。只填英文标题、空富文本段落均不算完成。
+- **索引控制**　中英文分别配置禁止索引。禁止索引的版本仍可公开访问。草稿仅供授权预览。站点地图、`llms.txt` 和 hreflang 排除未完成或禁止索引的语言版本。
 
 ### 数据库变更
 
 开发模式下 Payload 使用 schema push 同步本地表。生产环境使用 `apps/cms/src/migrations/` 中的迁移，容器启动时不会自动执行。首次迁移使用空库，升级已有站点时先备份并核对迁移历史。
 
 **从 `v0.1.0` 升级前请检查 `posts` 路径。** 文章模块占用 `/posts`。如果已有页面或其最新草稿使用该 slug（忽略大小写），增量迁移 `20261229_063705_articles_and_site` 会中止。请在旧版本调整冲突的页面和草稿并更新相关链接，再执行迁移。开发态自动同步表结构时也请先完成此检查。回退此迁移会移除新增的文章、栏目、区块和设置字段，已有新内容时请先保留完整备份。
+
+**升级到双语版本**　先在备份副本上演练。迁移 `20261230_070114_bilingual` 检查当前页面及最新草稿是否占用 `zh`、`en`、`robots.txt`、`sitemap.xml` 或 `llms.txt`，忽略大小写。若有冲突，请先在旧版本调整路径。开发库使用 schema push 前也要检查。迁移保留旧标题、正文区块路径、历史版本、媒体和站点设置，新增英文列初始为空。完成后分别核对发布版本、最新草稿和一个历史版本的标题、区块顺序及图片引用。
+
+**回退双语版本**　先暂停写入并备份当前数据库和媒体。旧版只识别单段页面路径，存在多层页面或最新草稿时回退会中止。回退会移除英文列和当前及历史版本的英文区块。需要保留迁移后的译文时请保存完整快照。`migrate:down` 会回退整个最近批次，仅在确认该批次只含本次迁移的副本中演练。正式回退优先一并恢复配套的应用、数据库和媒体备份。
 
 ```bash
 pnpm --filter @repo/cms migrate:status
@@ -179,8 +191,8 @@ docker run --rm -p 3000:3000 \
 | `apps/cms/.env` | `CMS_MEDIA_DIR` | 可选，上传目录，默认是 CMS 工作目录下的 `media`。自定义时使用有写权限的绝对路径，并同步调整卷挂载 |
 | `apps/web/.env.local` | `PAYLOAD_API_URL` | Web 访问 CMS DTO API 的基地址（含 `/api`） |
 | `apps/cms/.env` + `apps/web/.env.local` | `MEDIA_ORIGIN` | 公开媒体地址，两端保持一致。变更后重建 Web 的图片来源配置 |
-| `apps/web/.env.local` | `SITE_URL` | 前台公开地址，用于生成 canonical。留空时省略 canonical，避免把内部域名写入页面 |
-| `apps/web/.env.local` | `SITE_LANGUAGE` | 单语言网站的 HTML 语言标签，默认 `zh-CN` |
+| `apps/web/.env.local` | `SITE_URL` | 前台公开来源，用于 canonical、hreflang、Open Graph、JSON-LD 与发现文件。缺失或无效时省略公开绝对地址，发现文件返回 503 |
+| `apps/web/.env.local` | `SITE_LANGUAGE` | 中文页面的 HTML 语言标签，默认 `zh-CN`。英文页使用 `en` |
 | `apps/cms/.env` | `TEST_DATABASE_URL` | 独立的本机 PostgreSQL 测试库。跨应用发布测试还需要该连接用户有 `CREATEDB` 权限 |
 | `apps/cms/.env` | `CMS_E2E_PORT` | 后台 E2E 服务的独立端口，默认 `3100` |
 | `apps/cms/.env` | `WEB_URL` | Web 前台地址，用于后台预览和调用 `/api/revalidate` |
@@ -240,7 +252,7 @@ pnpm --filter @repo/cms test:e2e
 docker build -f apps/cms/Dockerfile .
 ```
 
-`test:publishing` 为每组测试创建临时数据库并执行迁移。它使用临时媒体目录、随机回环端口和一次性密钥启动生产模式的 CMS 与 Web。测试记录 Web 对真实刷新通知的响应，使用 Chromium 检查首次访问、跨栏目移动、分页与计数、草稿预览、首页区块、视频播放和同名换图后的像素，并验证事务回滚和 CMS 重启恢复。测试退出时清理临时库、目录和进程。请只在隔离的测试数据库服务上授予建库权限。
+`test:publishing` 为每组测试创建临时数据库并执行迁移。它使用临时媒体目录、随机回环端口和一次性密钥启动生产模式的 CMS 与 Web。测试记录 Web 对真实刷新通知的响应，使用 Chromium 检查首次访问、跨栏目移动、分页与计数、草稿预览、首页区块、视频播放和同名换图后的像素，并验证事务回滚和 CMS 重启恢复。双语回归覆盖多层页面、译文补齐、语言切换、预览隔离、分享元数据、升级和回退。发现文件测试先放置 100 篇禁止索引的文章，再放置 1,001 篇双语文章和草稿，检查 2,002 个独立文章地址，并单独统计页面。测试退出时清理临时库、目录和进程。请只在隔离的测试数据库服务上授予建库权限。
 
 Web 内容测试会模拟 503 和无效 JSON，跨应用测试会主动停止 CMS。此时日志中可能出现连接失败或解析错误。以各测试命令的退出码和测试汇总为准。
 
@@ -258,18 +270,20 @@ Web 内容测试会模拟 503 和无效 JSON，跨应用测试会主动停止 CM
 
 ## 内容 DTO API
 
-`apps/web` 通过下列端点读取内容，返回类型由 `@repo/types` 维护。
+`apps/web` 通过下列端点读取内容，返回类型由 `@repo/types` 维护。除发现接口外均可传 `lang=zh` 或 `lang=en`。省略时返回中文并保留无前缀的旧式站内链接。页面和文章详情带有实际正文语言 `contentLanguage` 和允许索引的语言列表 `indexableLanguages`。
 
 | 端点 | 响应 | 说明 |
 | --- | --- | --- |
 | `GET /api/pages/slug/:slug` | `PageDTO` | 默认返回已发布页面，登录后可加 `?draft=true` 读取草稿 |
+| `GET /api/pages/by-path?slug=about%2Fteam&lang=en` | `PageDTO` | 多层路径通过查询参数传入，支持登录预览 |
+| `GET /api/discovery?kind=posts&after=100` | `DiscoveryBatch` | `kind` 取 `pages` 或 `posts`。首批省略 `after`，后续传上批 `next`，直至 `next` 为 `null`。空的 `entries` 不代表已读完 |
 | `GET /api/globals/site-settings/dto` | `SiteSettingsDTO` | 站点信息、导航、页脚、Logo 和默认分享图 |
 | `GET /api/categories/counts` | `CategoryCountDTO[]` | 按栏目顺序返回已发布文章计数，含空栏目 |
 | `GET /api/posts/list?category=events&page=1&limit=9` | `PostListDTO` | 可省略栏目。默认每页 9 篇，支持 1–50 篇。返回 `docs`、`page`、`totalPages` 和 `totalDocs` |
 | `GET /api/posts/slug/:category/:slug` | `PostDTO` | 已发布文章详情，校验当前栏目，改名、移动或撤稿后旧地址返回 404 |
 | `GET /api/posts/preview/:id` | `PostDTO` | 登录后按 ID 读取最新版本，未登录或文章不存在时返回 404 |
 
-公开内容接口对编辑者和匿名访客都只返回已发布版本。文章列表忽略草稿参数。预览响应带有 `private, no-store`，未填写的标题、Hero 标题和富文本 HTML 使用空字符串。页面使用 `/preview?slug=...`，文章使用 `/preview?type=post&id=...`。Web 预览只转发 `payload-token`，当前要求两个应用共享登录 Cookie 的主机名。本地开发请统一使用 `localhost` 或统一使用 `127.0.0.1`。
+公开内容接口对编辑者和匿名访客都只返回已发布版本。文章列表忽略草稿参数。预览响应带有 `private, no-store`，未填写的标题、Hero 标题和富文本 HTML 使用空字符串。页面使用 `/{lang}/preview?slug=...`，文章使用 `/{lang}/preview?type=post&id=...`。Web 预览只转发 `payload-token`，当前要求两个应用共享登录 Cookie 的主机名。本地开发请统一使用 `localhost` 或统一使用 `127.0.0.1`。
 
 ### 富文本和媒体
 
@@ -279,11 +293,16 @@ Web 内容测试会模拟 503 和无效 JSON，跨应用测试会主动停止 CM
 
 ### 页面地址
 
-- `/` 读取已发布的 `home`，`/home` 永久重定向到 `/`。首页确实不存在时显示创建引导。其他公开页面使用 `/<slug>`，缺页或未发布返回 HTTP 404。
-- `/posts` 和 `/posts/<category>` 支持 `?page=2` 分页，详情使用 `/posts/<category>/<slug>`。空栏目第一页返回 200，未知栏目、无效页码、越界页码和不可见文章返回 404。
-- CMS 保存未编码的单段 slug，最长 200 个 UTF-16 代码单元。支持中文、字母、数字、连字符、下划线、非开头的句点和内部空格。区分大小写，首页只用小写 `home`。斜杠、百分号、首尾空格和系统保留名（如 `preview`、`api`、`_next`）不能用于发布。
-- 两端共用 `@repo/types/page`。Web 在构造 CMS 请求时编码一次。已有不合规地址需由编辑者在重新发布前修改，系统不会批量改写现有数据。
-- 首页和内容页使用页面标题与站点名生成标题，canonical 只包含公开地址和规范路径。草稿预览设置 `noindex, nofollow`，未发布首页的引导页设置 `noindex`。
+- 首页为 `/zh` 和 `/en`，对应 `home`。`/` 和 `/home` 永久跳转到 `/zh`，`/en/home` 跳转到 `/en`。尚未创建首页时显示禁止索引的创建引导。
+- 页面用 `about/team` 这样的未编码相对路径保存。前台访问 `/zh/about/team` 或 `/en/about/team`。路径总长至多 200 个 UTF-16 代码单元。各段允许中文、字母、数字、连字符、下划线、非开头的句点和内部空格。不得包含空段、百分号、首尾空格、语言前缀或系统保留路径。链接按段编码一次。
+- 栏目和文章各使用单段 slug。列表为 `/{lang}/posts` 和 `/{lang}/posts/<category>`，支持 `?page=2`，详情为 `/{lang}/posts/<category>/<slug>`。空栏目第一页返回 200。无效栏目、页码、改名、撤稿和删除后的旧路径返回 404。
+- 无前缀的有效内容地址用 HTTP 308 跳转到中文地址，并保留查询参数。语言切换沿用路径和查询参数。站内导航、卡片、按钮与富文本自动补当前语言。显式语言前缀、媒体链接、外部链接保持原目标。只有通过 CMS 关系选择的页面链接能自动跟随改名。
+
+### 搜索与分享
+
+设置 Web 的 `SITE_URL` 为公开来源。页面输出标题、描述、canonical、允许索引语言的 hreflang 和 Open Graph 信息。存在可索引中文时 `x-default` 指向中文。JSON-LD 包含网站、组织、面包屑和文章信息。预览页设置 `noindex, nofollow`，不输出公开规范链接。
+
+`/sitemap.xml` 和 `/llms.txt` 每次按主键游标分批读取已发布页面和文章，每批 100 条，无固定总条数上限。`/robots.txt` 标记预览与 API 路径，并声明站点地图地址。发现数据读取失败时返回 HTTP 503 并禁止缓存，避免以残缺目录覆盖正常结果。
 
 ### 发布与刷新
 
@@ -306,7 +325,7 @@ CMS 在 PostgreSQL 事务内合并受影响的标签，提交成功后通知 Web
 
 ## 扩展一个 Block
 
-1. 在 `apps/cms/src/blocks/` 新增 Block 配置，并加入 `Pages` 的 `content.blocks`，重新运行 `generate:types`（涉及 Admin 组件时还要 `generate:importmap`）。
+1. 在 `apps/cms/src/blocks/` 新增 Block 配置，并加入 `Pages` 中两种语言共用的 `pageBlocks`，重新运行 `generate:types`（涉及 Admin 组件时还要 `generate:importmap`）。
 2. 在 `packages/types/src/index.ts` 增加对应 DTO 类型并并入 `BlockDTO`。
 3. 在 `apps/cms/src/endpoints/dto.ts` 的 `toBlockDTO` 中完成映射。
 4. 在 `apps/web/src/components/blocks/` 新建组件，并在 `index.tsx` 的 `BlockRenderer` switch 中加一个 `case`；`default` 的 `never` 检查会让遗漏在 typecheck 阶段暴露。

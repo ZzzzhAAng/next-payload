@@ -16,10 +16,11 @@ import type {
   SEODTO,
   SiteSettingsDTO,
 } from '@repo/types'
-import { isPageSlug, isSiteLink, pagePath } from '@repo/types/page'
+import { type Language, isPagePath, isSiteLink, localizedPath, pagePath } from '@repo/types/page'
 
 import { imageMimeTypes } from '../collections/Media'
 import type { Category, Media, Post, Page, SiteSetting } from '../payload-types'
+import { translated, indexableLanguages } from './language'
 
 type Upload = null | number | Media | undefined
 
@@ -49,21 +50,21 @@ export const toMediaDTO = (media: Upload, origin: string): MediaDTO | null => {
   }
 }
 
-function publicLink(node: SerializedLinkNode) {
+function publicLink(node: SerializedLinkNode, lang?: Language) {
   const doc = node.fields.doc
   if (doc?.relationTo !== 'pages' || !doc.value || typeof doc.value !== 'object') return null
   const { slug, _status } = doc.value
-  return _status === 'published' && isPageSlug(slug) ? pagePath(slug) : null
+  return _status === 'published' && isPagePath(slug) ? pagePath(slug, lang) : null
 }
 
 const converters =
-  (origin: string): HTMLConvertersFunction =>
+  (origin: string, lang?: Language): HTMLConvertersFunction =>
   ({ defaultConverters }) => ({
     ...defaultConverters,
     link: (args) => {
       const { node, nodesToHTML } = args
       const internal = node.fields.linkType === 'internal'
-      const href = internal ? publicLink(node) : node.fields.url
+      const href = internal ? publicLink(node, lang) : node.fields.url
       // Preserve formatting if the target is missing, unpublished or unsupported.
       if (!href) return nodesToHTML({ nodes: node.children }).join('')
       const link = internal
@@ -71,8 +72,11 @@ const converters =
         : defaultConverters.link
       if (typeof link !== 'function') return nodesToHTML({ nodes: node.children }).join('')
       // Also preserve manually entered, root-relative file links from older content.
-      if (!internal && href.startsWith('/api/media/')) {
-        const fields = { ...node.fields, url: new URL(href, origin).toString() }
+      if (!internal && href.startsWith('/')) {
+        const url = href.startsWith('/api/media/')
+          ? new URL(href, origin).toString()
+          : localizedPath(href, lang)
+        const fields = { ...node.fields, url }
         return link({ ...args, node: { ...node, fields } })
       }
       return link(args)
@@ -88,11 +92,11 @@ const converters =
     },
   })
 
-function html(value: unknown, origin: string) {
+function html(value: unknown, origin: string, lang?: Language) {
   if (!value) return ''
   return convertLexicalToHTML({
     data: value as SerializedEditorState,
-    converters: converters(origin),
+    converters: converters(origin, lang),
     disableContainer: true,
   })
 }
@@ -106,17 +110,28 @@ function toSEO(seo: Page['seo'], origin: string): SEODTO {
   }
 }
 
-const categoryDTO = (category?: Category | number | null): CategoryDTO | null =>
+const categoryDTO = (category?: Category | number | null, lang?: Language): CategoryDTO | null =>
   category && typeof category === 'object'
-    ? { id: category.id, title: category.title, slug: category.slug }
+    ? {
+        id: category.id,
+        title: (lang === 'en' && category.titleEn?.trim()) || category.title,
+        slug: category.slug,
+      }
     : null
 
-type LinkFields = { label: string; href: string }
-function link({ label, href }: LinkFields): LinkDTO {
-  return { label: label ?? '', href: isSiteLink(href) ? href : '' }
+type LinkFields = { label: string; labelEn?: string | null; href: string }
+function link({ label, labelEn, href }: LinkFields, lang?: Language): LinkDTO {
+  return {
+    label: (lang === 'en' && labelEn?.trim()) || label || '',
+    href: isSiteLink(href) ? localizedPath(href, lang) : '',
+  }
 }
 
-const toBlockDTO = (block: NonNullable<Page['content']>[number], origin: string): BlockDTO => {
+const toBlockDTO = (
+  block: NonNullable<Page['content']>[number],
+  origin: string,
+  lang?: Language,
+): BlockDTO => {
   switch (block.blockType) {
     case 'hero':
       return {
@@ -128,7 +143,7 @@ const toBlockDTO = (block: NonNullable<Page['content']>[number], origin: string)
     case 'richTextSection':
       return {
         blockType: 'richTextSection',
-        html: html(block.richText, origin),
+        html: html(block.richText, origin, lang),
       }
     case 'mediaBlock':
       return {
@@ -150,7 +165,7 @@ const toBlockDTO = (block: NonNullable<Page['content']>[number], origin: string)
         cards: (block.cards ?? []).map((card) => ({
           title: card.title ?? '',
           description: card.description ?? '',
-          href: isSiteLink(card.href) ? card.href : null,
+          href: isSiteLink(card.href) ? localizedPath(card.href, lang) : null,
           image: toMediaDTO(card.image, origin),
         })),
       }
@@ -168,13 +183,13 @@ const toBlockDTO = (block: NonNullable<Page['content']>[number], origin: string)
         blockType: block.blockType,
         heading: block.heading ?? '',
         description: block.description ?? '',
-        link: link(block),
+        link: link(block, lang),
       }
     case 'postList':
       return {
         blockType: block.blockType,
         heading: block.heading ?? '',
-        category: categoryDTO(block.category),
+        category: categoryDTO(block.category, lang),
         limit:
           Number.isInteger(block.limit) && block.limit > 0 && block.limit <= 12 ? block.limit : 3,
       }
@@ -201,58 +216,93 @@ const toBlockDTO = (block: NonNullable<Page['content']>[number], origin: string)
   }
 }
 
-export const toPageDTO = (page: Page, origin: string): PageDTO => ({
-  id: page.id,
-  title: page.title ?? '',
-  slug: page.slug,
-  _status: page._status === 'published' ? 'published' : 'draft',
-  seo: toSEO(page.seo, origin),
-  content: (page.content ?? []).map((block) => toBlockDTO(block, origin)),
-})
+function localizedSEO(doc: Page | Post, origin: string, english: boolean, lang?: Language) {
+  const seo = toSEO(english ? doc.seoEn : doc.seo, origin)
+  if (lang === 'en' && !english) seo.noIndex = true
+  return {
+    contentLanguage: english ? ('en' as const) : ('zh' as const),
+    indexableLanguages: indexableLanguages(doc),
+    seo,
+  }
+}
+
+export function toPageDTO(page: Page, origin: string, lang?: Language, preview = false): PageDTO {
+  const english = lang === 'en' && (preview || translated(page))
+  const content = english ? page.contentEn : page.content
+  return {
+    id: page.id,
+    title: (english ? page.titleEn : page.title) ?? '',
+    slug: page.slug,
+    _status: page._status === 'published' ? 'published' : 'draft',
+    ...localizedSEO(page, origin, english, lang),
+    content: (content ?? []).map((block) => toBlockDTO(block, origin, lang)),
+  }
+}
 
 type CardFields = Pick<
   Post,
-  'id' | 'slug' | 'title' | 'publishedAt' | 'excerpt' | 'category' | 'cover'
+  | 'id'
+  | 'slug'
+  | 'title'
+  | 'titleEn'
+  | 'bodyEn'
+  | 'publishedAt'
+  | 'excerpt'
+  | 'excerptEn'
+  | 'category'
+  | 'cover'
 >
 
-function postFields(post: CardFields, origin: string) {
+function postFields(post: CardFields, origin: string, english: boolean) {
   return {
     id: post.id,
     slug: post.slug ?? '',
-    title: post.title ?? '',
+    title: (english ? post.titleEn : post.title) ?? '',
     publishedAt: post.publishedAt ?? null,
-    excerpt: post.excerpt ?? null,
+    excerpt: (english ? post.excerptEn : post.excerpt) || null,
     cover: toMediaDTO(post.cover, origin),
   }
 }
 
-export function toPostCardDTO(post: CardFields, origin: string): PostCardDTO {
-  const category = categoryDTO(post.category)
+export function toPostCardDTO(post: CardFields, origin: string, lang?: Language): PostCardDTO {
+  const category = categoryDTO(post.category, lang)
   if (!category) throw new Error('Missing published post category')
-  return { ...postFields(post, origin), category }
+  return { ...postFields(post, origin, lang === 'en' && translated(post)), category }
 }
 
-export const toPostDTO = (post: Post, origin: string): PostDTO => ({
-  ...postFields(post, origin),
-  category: categoryDTO(post.category),
-  _status: post._status === 'published' ? 'published' : 'draft',
-  html: html(post.body, origin),
-  seo: toSEO(post.seo, origin),
-})
+export function toPostDTO(post: Post, origin: string, lang?: Language, preview = false): PostDTO {
+  const english = lang === 'en' && (preview || translated(post))
+  return {
+    ...postFields(post, origin, english),
+    category: categoryDTO(post.category, lang),
+    _status: post._status === 'published' ? 'published' : 'draft',
+    html: html(english ? post.bodyEn : post.body, origin, lang),
+    ...localizedSEO(post, origin, english, lang),
+  }
+}
 
-export const toSiteSettingsDTO = (settings: SiteSetting, origin: string): SiteSettingsDTO => ({
-  siteName: settings.siteName ?? null,
-  description: settings.description ?? null,
-  logo: toMediaDTO(settings.logo, origin),
-  shareImage: toMediaDTO(settings.shareImage, origin),
-  navigation: (settings.navigation ?? []).map((item) => ({
-    ...link(item),
-    children: (item.children ?? []).map(link),
-  })),
-  footerLinks: (settings.footerLinks ?? []).map(link),
-  socialLinks: (settings.socialLinks ?? []).map(link),
-  copyright: settings.copyright ?? null,
-  email: settings.email ?? null,
-  phone: settings.phone ?? null,
-  address: settings.address ?? null,
-})
+export function toSiteSettingsDTO(
+  settings: SiteSetting,
+  origin: string,
+  lang?: Language,
+): SiteSettingsDTO {
+  const text = (zh?: string | null, en?: string | null) =>
+    (lang === 'en' && en?.trim()) || zh || null
+  const localizedLink = (item: LinkFields) => link(item, lang)
+  return {
+    siteName: text(settings.siteName, settings.siteNameEn),
+    description: text(settings.description, settings.descriptionEn),
+    logo: toMediaDTO(settings.logo, origin),
+    shareImage: toMediaDTO(settings.shareImage, origin),
+    navigation: (settings.navigation ?? []).map((item) => ({
+      ...localizedLink(item),
+      children: (item.children ?? []).map(localizedLink),
+    })),
+    footerLinks: (settings.footerLinks ?? []).map(localizedLink),
+    socialLinks: (settings.socialLinks ?? []).map(localizedLink),
+    copyright: text(settings.copyright, settings.copyrightEn),
+    email: settings.email ?? null,
+    phone: settings.phone ?? null,
+    address: text(settings.address, settings.addressEn),
+  }
+}

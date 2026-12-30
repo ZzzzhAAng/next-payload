@@ -1,7 +1,14 @@
 import 'server-only'
 
-import type { CategoryCountDTO, PageDTO, PostDTO, PostListDTO, SiteSettingsDTO } from '@repo/types'
-import { pageTag, postsPerPage } from '@repo/types/page'
+import type {
+  DiscoveryBatch,
+  CategoryCountDTO,
+  PageDTO,
+  PostDTO,
+  PostListDTO,
+  SiteSettingsDTO,
+} from '@repo/types'
+import { type Language, pageTag, postsPerPage } from '@repo/types/page'
 import { unstable_cache } from 'next/cache'
 import { connection } from 'next/server'
 import { cache } from 'react'
@@ -26,11 +33,18 @@ async function request<T>(url: string, cookie?: string): Promise<T | null> {
   return data as T
 }
 
+function pageURL(slug: string, lang: Language) {
+  const path = slug.includes('/')
+    ? `by-path?slug=${encodeURIComponent(slug)}&`
+    : `slug/${encodeURIComponent(slug)}?`
+  return `${cmsAPIURL()}/pages/${path}lang=${lang}`
+}
+
 // Metadata and the page must use the same snapshot, including on a cache miss.
-export const getPage = cache(async (slug: string): Promise<PageDTO | null> => {
+export const getPage = cache(async (slug: string, lang: Language): Promise<PageDTO | null> => {
   // Never materialize a CMS-dependent page at build time.
   await connection()
-  const url = `${cmsAPIURL()}/pages/slug/${encodeURIComponent(slug)}`
+  const url = pageURL(slug, lang)
 
   return unstable_cache(
     async () => {
@@ -51,11 +65,8 @@ export const getPage = cache(async (slug: string): Promise<PageDTO | null> => {
   )()
 })
 
-export async function getDraftPage(slug: string, cookie: string) {
-  return request<PageDTO>(
-    `${cmsAPIURL()}/pages/slug/${encodeURIComponent(slug)}?draft=true`,
-    cookie,
-  )
+export async function getDraftPage(slug: string, cookie: string, lang: Language) {
+  return request<PageDTO>(`${pageURL(slug, lang)}&draft=true`, cookie)
 }
 
 const cachedSiteSettings = unstable_cache(
@@ -71,10 +82,10 @@ const cachedSiteSettings = unstable_cache(
 )
 
 // Deduplicate the layout and homepage reads. The fallback lives only for this render.
-export const getSiteSettings = cache(async (): Promise<SiteSettingsDTO> => {
+export const getSiteSettings = cache(async (lang: Language): Promise<SiteSettingsDTO> => {
   await connection()
   try {
-    return await cachedSiteSettings(`${cmsAPIURL()}/globals/site-settings/dto`)
+    return await cachedSiteSettings(`${cmsAPIURL()}/globals/site-settings/dto?lang=${lang}`)
   } catch (error) {
     console.error('[cms] failed to fetch site settings', error)
     return { siteName: null }
@@ -101,9 +112,9 @@ async function articleData<T>(
   )()
 }
 
-export const getCategories = cache(async () => {
+export const getCategories = cache(async (lang: Language) => {
   const data = await articleData<CategoryCountDTO[]>(
-    '/categories/counts',
+    `/categories/counts?lang=${lang}`,
     (items) =>
       Array.isArray(items) &&
       items.every((item) => typeof item.slug === 'string' && Number.isInteger(item.count)),
@@ -112,28 +123,30 @@ export const getCategories = cache(async () => {
   return data
 })
 
-export const getPosts = cache(async (category?: string, page = 1, limit = postsPerPage) => {
-  const query = new URLSearchParams({ page: String(page), limit: String(limit) })
-  if (category) query.set('category', category)
-  return articleData<PostListDTO>(
-    `/posts/list?${query}`,
-    (list) =>
-      list.page === page &&
-      Number.isInteger(list.totalDocs) &&
-      Number.isInteger(list.totalPages) &&
-      Array.isArray(list.docs) &&
-      list.docs.every(
-        (post) =>
-          typeof post.slug === 'string' &&
-          typeof post.category?.slug === 'string' &&
-          (!category || post.category.slug === category),
-      ),
-  )
-})
+export const getPosts = cache(
+  async (lang: Language, category?: string, page = 1, limit = postsPerPage) => {
+    const query = new URLSearchParams({ lang, page: String(page), limit: String(limit) })
+    if (category) query.set('category', category)
+    return articleData<PostListDTO>(
+      `/posts/list?${query}`,
+      (list) =>
+        list.page === page &&
+        Number.isInteger(list.totalDocs) &&
+        Number.isInteger(list.totalPages) &&
+        Array.isArray(list.docs) &&
+        list.docs.every(
+          (post) =>
+            typeof post.slug === 'string' &&
+            typeof post.category?.slug === 'string' &&
+            (!category || post.category.slug === category),
+        ),
+    )
+  },
+)
 
-export const getPost = cache(async (category: string, slug: string) =>
+export const getPost = cache(async (lang: Language, category: string, slug: string) =>
   articleData<PostDTO>(
-    `/posts/slug/${encodeURIComponent(category)}/${encodeURIComponent(slug)}`,
+    `/posts/slug/${encodeURIComponent(category)}/${encodeURIComponent(slug)}?lang=${lang}`,
     (post) =>
       post._status === 'published' &&
       post.category?.slug === category &&
@@ -144,5 +157,21 @@ export const getPost = cache(async (category: string, slug: string) =>
   ),
 )
 
-export const getDraftPost = (id: number, cookie: string) =>
-  request<PostDTO>(`${cmsAPIURL()}/posts/preview/${id}`, cookie)
+export const getDraftPost = (id: number, cookie: string, lang: Language) =>
+  request<PostDTO>(`${cmsAPIURL()}/posts/preview/${id}?lang=${lang}`, cookie)
+
+export async function* discover() {
+  for (const kind of ['pages', 'posts']) {
+    let after = 0
+    for (;;) {
+      const cursor = after ? `&after=${after}` : ''
+      const batch = await request<DiscoveryBatch>(`${cmsAPIURL()}/discovery?kind=${kind}${cursor}`)
+      if (!batch || !Array.isArray(batch.entries)) throw new Error('Discovery data unavailable')
+      yield* batch.entries
+      if (batch.next === null) break
+      if (!Number.isSafeInteger(batch.next) || batch.next <= after)
+        throw new Error('Invalid discovery cursor')
+      after = batch.next
+    }
+  }
+}

@@ -1,6 +1,8 @@
 import { isPageSlug, positiveInteger, postsPerPage } from '@repo/types/page'
 import type { PostListDTO } from '@repo/types'
 import type { Endpoint, PayloadRequest } from 'payload'
+
+import { requestedLanguage } from './language'
 import { toPostDTO, toPostCardDTO } from './dto'
 
 const privateHeaders = { 'Cache-Control': 'private, no-store' }
@@ -11,6 +13,7 @@ export const postDetail: Endpoint = {
   path: '/slug/:category/:slug',
   method: 'get',
   handler: async (req) => {
+    const lang = requestedLanguage(req)
     const { category, slug } = req.routeParams ?? {}
     if (!isPageSlug(category) || !isPageSlug(slug)) return missing()
     const { docs } = await req.payload.find({
@@ -25,7 +28,7 @@ export const postDetail: Endpoint = {
     const post = docs[0]
     if (!post || typeof post.category !== 'object' || post.category?.slug !== category)
       return missing()
-    return Response.json(toPostDTO(post, mediaOrigin(req)))
+    return Response.json(toPostDTO(post, mediaOrigin(req), lang))
   },
 }
 
@@ -33,6 +36,7 @@ export const postPreview: Endpoint = {
   path: '/preview/:id',
   method: 'get',
   handler: async (req) => {
+    const lang = requestedLanguage(req)
     const id = positiveInteger(req.routeParams?.id)
     const unavailable = () =>
       Response.json({ message: 'Preview unavailable.' }, { status: 404, headers: privateHeaders })
@@ -47,7 +51,9 @@ export const postPreview: Endpoint = {
       disableErrors: true,
     })
     if (!post) return unavailable()
-    return Response.json(toPostDTO(post, mediaOrigin(req)), { headers: privateHeaders })
+    return Response.json(toPostDTO(post, mediaOrigin(req), lang, true), {
+      headers: privateHeaders,
+    })
   },
 }
 
@@ -56,6 +62,7 @@ export const postList: Endpoint = {
   method: 'get',
   handler: async (req) => {
     const params = req.searchParams
+    const lang = requestedLanguage(req)
     const page = positiveInteger(params.get('page') ?? '1', 1_000_000)
     const limit = positiveInteger(params.get('limit') ?? String(postsPerPage), 50)
     const slug = params.get('category')
@@ -83,8 +90,10 @@ export const postList: Endpoint = {
         _status: { equals: 'published' },
         ...(categoryId && { category: { equals: categoryId } }),
       },
+      populate: { pages: { slug: true, _status: true } },
       select: {
         title: true,
+        ...(lang === 'en' && { titleEn: true, excerptEn: true, bodyEn: true }),
         slug: true,
         category: true,
         excerpt: true,
@@ -97,7 +106,7 @@ export const postList: Endpoint = {
     })
     if (page > Math.max(1, result.totalPages)) return missing()
     const data: PostListDTO = {
-      docs: result.docs.map((post) => toPostCardDTO(post, mediaOrigin(req))),
+      docs: result.docs.map((post) => toPostCardDTO(post, mediaOrigin(req), lang)),
       page,
       totalPages: result.totalPages,
       totalDocs: result.totalDocs,

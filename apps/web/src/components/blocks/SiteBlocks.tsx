@@ -1,3 +1,4 @@
+import type { Language } from '@repo/types/page'
 import type { BlockDTO } from '@repo/types'
 import { postsPath } from '@repo/types/page'
 import Image from 'next/image'
@@ -7,22 +8,34 @@ import { ContactForm } from './ContactForm'
 
 type SiteBlock = Exclude<BlockDTO, { blockType: 'hero' | 'mediaBlock' | 'richTextSection' }>
 
-async function Feed({ block }: { block: Extract<SiteBlock, { blockType: 'postList' }> }) {
-  const list = await getPosts(block.category?.slug, 1, block.limit)
+async function Feed({
+  block,
+  lang,
+}: {
+  lang: Language
+  block: Extract<SiteBlock, { blockType: 'postList' }>
+}) {
+  const list = await getPosts(lang, block.category?.slug, 1, block.limit)
   return (
     <>
-      <ArticleCards posts={list?.docs ?? []} />
+      <ArticleCards lang={lang} posts={list?.docs ?? []} />
       <a
-        href={postsPath(block.category?.slug)}
+        href={postsPath(block.category?.slug, lang)}
         className="mt-6 inline-block font-medium text-teal-800 hover:underline"
       >
-        查看全部文章 →
+        {lang === 'en' ? 'See all articles' : '查看全部文章'} →
       </a>
     </>
   )
 }
 
-function SectionBody({ block }: { block: Exclude<SiteBlock, { blockType: 'callToAction' }> }) {
+function SectionBody({
+  block,
+  lang,
+}: {
+  lang: Language
+  block: Exclude<SiteBlock, { blockType: 'callToAction' }>
+}) {
   switch (block.blockType) {
     case 'video':
       return block.src ? (
@@ -86,9 +99,9 @@ function SectionBody({ block }: { block: Exclude<SiteBlock, { blockType: 'callTo
         </ul>
       )
     case 'postList':
-      return <Feed block={block} />
+      return <Feed lang={lang} block={block} />
     case 'contactForm':
-      return <ContactForm recipient={block.recipient} />
+      return <ContactForm lang={lang} recipient={block.recipient} />
     case 'faq':
       return (
         <div className="divide-y divide-zinc-200 border-y border-zinc-200">
@@ -108,7 +121,7 @@ function SectionBody({ block }: { block: Exclude<SiteBlock, { blockType: 'callTo
   }
 }
 
-export function SiteSection({ block }: { block: SiteBlock }) {
+export function SiteSection({ block, lang }: { lang: Language; block: SiteBlock }) {
   if (block.blockType === 'callToAction')
     return (
       <section className="my-8 bg-teal-950 text-white">
@@ -133,7 +146,7 @@ export function SiteSection({ block }: { block: SiteBlock }) {
   return (
     <section className="site-width py-10 sm:py-14">
       <h2 className="mb-7 text-2xl font-semibold tracking-tight sm:text-3xl">{block.heading}</h2>
-      <SectionBody block={block} />
+      <SectionBody lang={lang} block={block} />
     </section>
   )
 }

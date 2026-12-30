@@ -1,4 +1,7 @@
-/** The CMS stores one decoded path segment. Only the HTTP boundary encodes it. */
+export type Language = 'zh' | 'en'
+export const isLanguage = (value: unknown): value is Language => value === 'zh' || value === 'en'
+export const languageTag = (lang: Language) => (lang === 'zh' ? 'zh-CN' : 'en')
+
 export const HOME_SLUG = 'home'
 
 const reserved = new Set([
@@ -22,18 +25,47 @@ export function isPageSlug(value: unknown): value is string {
   )
 }
 
-/** Public path for a validated, decoded CMS slug. */
-export const pagePath = (slug: string) =>
-  slug === HOME_SLUG ? '/' : `/${encodeURIComponent(slug)}`
+const pageRootReserved = new Set(['zh', 'en', 'robots.txt', 'sitemap.xml', 'llms.txt'])
+
+/** Store a decoded path without the locale. Encode each segment only at the HTTP boundary. */
+export function isPagePath(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length > 200) return false
+  const parts = value.split('/')
+  const first = parts[0].toLowerCase()
+  return (
+    !pageRootReserved.has(first) &&
+    (first !== HOME_SLUG || parts.length === 1) &&
+    parts.every(isPageSlug)
+  )
+}
+
+export function localizedPath(path: string, lang?: Language) {
+  if (
+    !lang ||
+    !path.startsWith('/') ||
+    path.startsWith('//') ||
+    /^\/(?:api|_next|zh|en)(?:[/?#]|$)|^\/(?:favicon\.ico|sitemap\.xml|robots\.txt|llms\.txt)(?:[?#]|$)/i.test(
+      path,
+    )
+  )
+    return path
+  return `/${lang}${path.replace(/^\/(?:home)?(?=[?#]|$)/, '')}`
+}
+
+export const pagePath = (slug: string, lang?: Language) =>
+  localizedPath(
+    slug === HOME_SLUG ? '/' : `/${slug.split('/').map(encodeURIComponent).join('/')}`,
+    lang,
+  )
 
 // Preserve the webhook format for independently deployed CMS and Web versions.
 export const pageTag = (slugOrId: string | number) => `page:${slugOrId}`
 
-export const postsPath = (category?: string) =>
-  category ? `/posts/${encodeURIComponent(category)}` : '/posts'
+export const postsPath = (category?: string, lang?: Language) =>
+  localizedPath(category ? `/posts/${encodeURIComponent(category)}` : '/posts', lang)
 
-export const postPath = (category: string, slug: string) =>
-  `${postsPath(category)}/${encodeURIComponent(slug)}`
+export const postPath = (category: string, slug: string, lang?: Language) =>
+  `${postsPath(category, lang)}/${encodeURIComponent(slug)}`
 
 export const postsPerPage = 9
 

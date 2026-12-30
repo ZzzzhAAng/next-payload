@@ -1,4 +1,6 @@
 import config from '@/payload.config'
+import { indexableLanguages } from '@/endpoints/language'
+import { localizedPath, pagePath } from '@repo/types/page'
 import { toMediaDTO, toPageDTO, toSiteSettingsDTO } from '@/endpoints/dto'
 import { pagesBySlugEndpoint } from '@/endpoints/pages'
 import type { Media, Page, RichTextSectionBlock, SiteSetting } from '@/payload-types'
@@ -79,6 +81,37 @@ const richText: RichTextSectionBlock['richText'] = {
     ],
   },
 }
+
+describe('translation rules', () => {
+  it('does not advertise an incomplete page or an empty Lexical paragraph', () => {
+    const doc = { titleEn: 'Title', _status: 'published' as const }
+    const empty = {
+      root: { ...richText.root, children: [{ type: 'paragraph', version: 1, children: [] }] },
+    }
+    expect(indexableLanguages({ ...doc, bodyEn: empty })).toEqual(['zh'])
+    expect(
+      indexableLanguages({
+        ...doc,
+        contentEn: [{ blockType: 'richTextSection', richText: empty }],
+      }),
+    ).toEqual(['zh'])
+    expect(indexableLanguages({ ...doc, bodyEn: richText, titleEn: '  ' })).toEqual(['zh'])
+    expect(indexableLanguages({ ...doc, bodyEn: richText, seo: { noIndex: true } })).toEqual(['en'])
+    expect(indexableLanguages({ ...doc, bodyEn: richText, _status: 'draft' })).toEqual([])
+  })
+  it('prefixes relative page links exactly once and preserves explicit languages and media', () => {
+    expect(pagePath('docs/our team', 'en')).toBe('/en/docs/our%20team')
+    expect(localizedPath('/home?x=1#intro', 'en')).toBe('/en?x=1#intro')
+    for (const href of [
+      '/zh/about',
+      '/en/posts',
+      '/api/media/file/a.pdf',
+      'https://example.org/page',
+    ]) {
+      expect(localizedPath(href, 'en')).toBe(href)
+    }
+  })
+})
 
 describe('DTO mapping', () => {
   beforeAll(async () => {

@@ -1,10 +1,10 @@
 import { lexicalEditor, LinkFeature } from '@payloadcms/richtext-lexical'
 import type { Block, Field } from 'payload'
 
-export const richTextField = (name: string): Field => ({
+export const richTextField = (name: string, required = true): Field => ({
   name,
   type: 'richText',
-  required: true,
+  required,
   // The DTO layer converts Lexical to HTML; relationship nodes have no
   // HTML converter, so they are disabled for this field.
   editor: lexicalEditor({

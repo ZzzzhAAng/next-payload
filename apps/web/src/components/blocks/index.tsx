@@ -1,3 +1,4 @@
+import type { Language } from '@repo/types/page'
 import type { BlockDTO } from '@repo/types'
 
 import { HeroBlock } from './HeroBlock'
@@ -5,7 +6,7 @@ import { SiteSection } from './SiteBlocks'
 import { MediaBlock } from './MediaBlock'
 import { RichTextSectionBlock } from './RichTextSectionBlock'
 
-export function BlockRenderer({ block }: { block: BlockDTO }) {
+export function BlockRenderer({ block, lang }: { lang: Language; block: BlockDTO }) {
   switch (block.blockType) {
     case 'hero':
       return <HeroBlock block={block} />
@@ -20,7 +21,7 @@ export function BlockRenderer({ block }: { block: BlockDTO }) {
     case 'postList':
     case 'contactForm':
     case 'faq':
-      return <SiteSection block={block} />
+      return <SiteSection lang={lang} block={block} />
     default: {
       const exhaustiveCheck: never = block
       void exhaustiveCheck
@@ -29,11 +30,11 @@ export function BlockRenderer({ block }: { block: BlockDTO }) {
   }
 }
 
-export function Blocks({ blocks }: { blocks: BlockDTO[] }) {
+export function Blocks({ blocks, lang }: { lang: Language; blocks: BlockDTO[] }) {
   return (
     <>
       {blocks.map((block, index) => (
-        <BlockRenderer key={`${block.blockType}-${index}`} block={block} />
+        <BlockRenderer lang={lang} key={`${block.blockType}-${index}`} block={block} />
       ))}
     </>
   )

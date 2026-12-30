@@ -1,3 +1,5 @@
+import type { Language } from './page'
+
 /**
  * Public content contract shared by apps/cms and apps/web.
  *
@@ -62,12 +64,18 @@ export type PostCardDTO = {
   publishedAt: string | null
 }
 
-export type PostDTO = Omit<PostCardDTO, 'category'> & {
-  category: CategoryDTO | null
-  _status: PageStatus
-  html: string
-  seo: SEODTO
+export type LocalizedContent = {
+  contentLanguage: Language
+  indexableLanguages: Language[]
 }
+
+export type PostDTO = LocalizedContent &
+  Omit<PostCardDTO, 'category'> & {
+    category: CategoryDTO | null
+    _status: PageStatus
+    html: string
+    seo: SEODTO
+  }
 
 export type PostListDTO = {
   docs: PostCardDTO[]
@@ -99,7 +107,7 @@ export type BlockDTO =
 
 export type BlockType = BlockDTO['blockType']
 
-export type PageDTO = {
+export type PageDTO = LocalizedContent & {
   id: number
   /** Empty for an unfinished draft title. */
   title: string
@@ -121,4 +129,15 @@ export type SiteSettingsDTO = {
   phone?: string | null
   address?: string | null
   socialLinks?: LinkDTO[]
+}
+
+export type DiscoveryEntry = {
+  path: string
+  updatedAt: string
+  titles: Partial<Record<Language, string>>
+}
+
+export type DiscoveryBatch = {
+  entries: DiscoveryEntry[]
+  next: number | null
 }

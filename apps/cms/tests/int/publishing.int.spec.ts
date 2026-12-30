@@ -1,6 +1,6 @@
 // @vitest-environment node
 import config from '@/payload.config'
-import { isPageSlug, pageTag } from '@repo/types/page'
+import { isPagePath, isPageSlug, pageTag } from '@repo/types/page'
 import { randomUUID } from 'node:crypto'
 import {
   commitTransaction,
@@ -83,8 +83,24 @@ describe('public page paths', () => {
     }
   })
 
-  it('rejects a reserved route or nested slug before publication', async () => {
-    for (const slug of ['preview', 'docs/intro']) {
+  it('rejects invalid paths and reserved prefixes before publication', async () => {
+    expect(isPagePath('docs/intro')).toBe(true)
+    for (const slug of [
+      'preview',
+      'docs//intro',
+      'zh/about',
+      'en',
+      'robots.txt',
+      'SITEMAP.XML',
+      'llms.txt',
+      'posts/blog',
+      'docs/../a',
+      'home/intro',
+      '/about',
+      'abc/',
+      'docs/%2F',
+      'foo/'.repeat(51) + 'bar',
+    ]) {
       await expect(publish(slug)).rejects.toMatchObject({ name: 'ValidationError' })
     }
     expect(send).not.toHaveBeenCalled()

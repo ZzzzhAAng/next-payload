@@ -14,7 +14,7 @@ export const Posts: CollectionConfig = {
     preview: ({ id }) => {
       if (!id) return null
       const web = (process.env.WEB_URL || 'http://localhost:3001').replace(/\/+$/, '')
-      return `${web}/preview?type=post&id=${id}`
+      return `${web}/zh/preview?type=post&id=${id}`
     },
   },
   versions: { drafts: true },
@@ -55,6 +55,12 @@ export const Posts: CollectionConfig = {
   fields: [
     { name: 'title', type: 'text', required: true },
     {
+      name: 'titleEn',
+      type: 'text',
+      label: '英文标题',
+      admin: { description: '英文标题和正文均填写后才公开译文。中英文共用一次发布。' },
+    },
+    {
       name: 'slug',
       type: 'text',
       required: true,
@@ -88,5 +94,8 @@ export const Posts: CollectionConfig = {
       admin: { description: '数字较小的文章靠前，同序时按发布时间倒序。' },
     },
     seoField(),
+    { name: 'excerptEn', type: 'textarea', label: '英文摘要' },
+    richTextField('bodyEn', false),
+    seoField('seoEn'),
   ],
 }

@@ -1,13 +1,13 @@
 import type { CategoryCountDTO, PostCardDTO, PostDTO, PostListDTO } from '@repo/types'
-import { postPath, postsPath } from '@repo/types/page'
+import { type Language, languageTag, postPath, postsPath } from '@repo/types/page'
 import Image from 'next/image'
 import { RichTextSectionBlock } from './blocks/RichTextSectionBlock'
 
-function PublishedDate({ value }: { value: string | null }) {
+function PublishedDate({ value, lang }: { lang: Language; value: string | null }) {
   if (!value) return null
   return (
     <time dateTime={value} className="tabular-nums text-zinc-500">
-      {new Date(value).toLocaleDateString('zh-CN', {
+      {new Date(value).toLocaleDateString(languageTag(lang), {
         year: 'numeric',
         month: 'long',
         day: 'numeric',
@@ -17,18 +17,18 @@ function PublishedDate({ value }: { value: string | null }) {
   )
 }
 
-export function Article({ post }: { post: PostDTO }) {
+export function Article({ post, lang }: { lang: Language; post: PostDTO }) {
   return (
     <article className="py-12 sm:py-20">
       <div className="mx-auto max-w-3xl px-6">
         <div className="flex flex-wrap items-center gap-4 text-sm">
           <a
-            href={postsPath(post.category?.slug)}
+            href={postsPath(post.category?.slug, lang)}
             className="font-medium text-teal-800 hover:underline"
           >
-            ← {post.category?.title || '全部文章'}
+            ← {post.category?.title || (lang === 'en' ? 'All articles' : '全部文章')}
           </a>
-          <PublishedDate value={post.publishedAt} />
+          <PublishedDate lang={lang} value={post.publishedAt} />
         </div>
         <h1 className="mt-6 text-3xl leading-tight font-semibold tracking-tight text-zinc-950 sm:text-5xl">
           {post.title}
@@ -49,15 +49,19 @@ export function Article({ post }: { post: PostDTO }) {
   )
 }
 
-export function ArticleCards({ posts }: { posts: PostCardDTO[] }) {
+export function ArticleCards({ posts, lang }: { lang: Language; posts: PostCardDTO[] }) {
   if (!posts.length)
-    return <p className="border-y border-zinc-200 py-12 text-zinc-500">暂无已发布的文章。</p>
+    return (
+      <p className="border-y border-zinc-200 py-12 text-zinc-500">
+        {lang === 'en' ? 'No published articles yet.' : '暂无已发布的文章。'}
+      </p>
+    )
   return (
     <ul className="grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
       {posts.map((post) => (
         <li key={post.id}>
           <a
-            href={postPath(post.category.slug, post.slug)}
+            href={postPath(post.category.slug, post.slug, lang)}
             className="group block border-t border-zinc-300 py-5"
           >
             {post.cover && (
@@ -74,7 +78,7 @@ export function ArticleCards({ posts }: { posts: PostCardDTO[] }) {
             )}
             <div className="flex flex-wrap justify-between gap-2 text-sm">
               <span className="font-medium text-teal-800">{post.category.title}</span>
-              <PublishedDate value={post.publishedAt} />
+              <PublishedDate lang={lang} value={post.publishedAt} />
             </div>
             <h2 className="mt-3 text-xl leading-8 font-semibold tracking-tight group-hover:text-teal-800">
               {post.title}
@@ -94,7 +98,9 @@ export function ArticleIndex({
   current,
   list,
   path,
+  lang,
 }: {
+  lang: Language
   categories: CategoryCountDTO[]
   current?: CategoryCountDTO
   list: PostListDTO
@@ -104,13 +110,16 @@ export function ArticleIndex({
   return (
     <section className="site-width py-14 sm:py-20">
       <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
-        {current?.title || '全部文章'}
+        {current?.title || (lang === 'en' ? 'All articles' : '全部文章')}
       </h1>
-      <nav aria-label="文章栏目" className="my-10 flex flex-wrap gap-2">
+      <nav
+        aria-label={lang === 'en' ? 'Categories' : '文章栏目'}
+        className="my-10 flex flex-wrap gap-2"
+      >
         {[
           {
             id: 0,
-            title: '全部',
+            title: lang === 'en' ? 'All' : '全部',
             slug: '',
             count: categories.reduce((total, c) => total + c.count, 0),
           },
@@ -118,7 +127,7 @@ export function ArticleIndex({
         ].map((item) => (
           <a
             key={item.id}
-            href={postsPath(item.slug)}
+            href={postsPath(item.slug, lang)}
             aria-current={item.id === (current?.id ?? 0) ? 'page' : undefined}
             className="inline-flex items-center gap-2 rounded-full border border-zinc-200 px-4 py-2 text-sm transition-colors hover:border-teal-700 aria-[current=page]:border-teal-900 aria-[current=page]:bg-teal-900 aria-[current=page]:text-white"
           >
@@ -127,16 +136,16 @@ export function ArticleIndex({
           </a>
         ))}
       </nav>
-      <ArticleCards posts={list.docs} />
+      <ArticleCards lang={lang} posts={list.docs} />
       {list.totalPages > 1 && (
         <nav
-          aria-label="文章分页"
+          aria-label={lang === 'en' ? 'Pagination' : '文章分页'}
           className="mt-12 grid grid-cols-3 border-t border-zinc-200 pt-6 text-sm"
         >
           <span>
             {list.page > 1 && (
               <a rel="prev" href={pageLink(list.page - 1)}>
-                ← 上一页
+                ← {lang === 'en' ? 'Previous' : '上一页'}
               </a>
             )}
           </span>
@@ -146,7 +155,7 @@ export function ArticleIndex({
           <span className="text-right">
             {list.page < list.totalPages && (
               <a rel="next" href={pageLink(list.page + 1)}>
-                下一页 →
+                {lang === 'en' ? 'Next' : '下一页'} →
               </a>
             )}
           </span>

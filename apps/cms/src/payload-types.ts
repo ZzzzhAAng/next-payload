@@ -179,8 +179,9 @@ export interface Media {
 export interface Page {
   id: number;
   title: string;
+  titleEn?: string | null;
   /**
-   * 最多 200 字符。支持中文、字母、数字、内部空格、连字符、下划线和非开头的句点。首页使用 home。
+   * 例如 about/team，无需语言前缀。最多 200 字符。支持中文、字母、数字、内部空格、连字符、下划线和非开头的句点。首页使用 home。
    */
   slug: string;
   content?:
@@ -198,6 +199,29 @@ export interface Page {
       )[]
     | null;
   seo?: {
+    title?: string | null;
+    description?: string | null;
+    image?: (number | null) | Media;
+    noIndex?: boolean | null;
+  };
+  /**
+   * 英文标题和正文均填写后才公开译文。缺少译文时英文页展示中文，并禁止索引。
+   */
+  contentEn?:
+    | (
+        | HeroBlock
+        | RichTextSectionBlock
+        | MediaBlock
+        | VideoBlock
+        | CardGridBlock
+        | StatsBlock
+        | CallToActionBlock
+        | PostListBlock
+        | ContactFormBlock
+        | FaqBlock
+      )[]
+    | null;
+  seoEn?: {
     title?: string | null;
     description?: string | null;
     image?: (number | null) | Media;
@@ -342,6 +366,7 @@ export interface PostListBlock {
 export interface Category {
   id: number;
   title: string;
+  titleEn?: string | null;
   slug: string;
   sortOrder: number;
   updatedAt: string;
@@ -383,6 +408,10 @@ export interface FaqBlock {
 export interface Post {
   id: number;
   title: string;
+  /**
+   * 英文标题和正文均填写后才公开译文。中英文共用一次发布。
+   */
+  titleEn?: string | null;
   slug: string;
   category: number | Category;
   cover?: (number | null) | Media;
@@ -411,6 +440,28 @@ export interface Post {
    */
   sortOrder: number;
   seo?: {
+    title?: string | null;
+    description?: string | null;
+    image?: (number | null) | Media;
+    noIndex?: boolean | null;
+  };
+  excerptEn?: string | null;
+  bodyEn?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  seoEn?: {
     title?: string | null;
     description?: string | null;
     image?: (number | null) | Media;
@@ -553,6 +604,7 @@ export interface MediaSelect<T extends boolean = true> {
  */
 export interface PagesSelect<T extends boolean = true> {
   title?: T;
+  titleEn?: T;
   slug?: T;
   content?:
     | T
@@ -569,6 +621,28 @@ export interface PagesSelect<T extends boolean = true> {
         faq?: T | FaqBlockSelect<T>;
       };
   seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+        noIndex?: T;
+      };
+  contentEn?:
+    | T
+    | {
+        hero?: T | HeroBlockSelect<T>;
+        richTextSection?: T | RichTextSectionBlockSelect<T>;
+        mediaBlock?: T | MediaBlockSelect<T>;
+        video?: T | VideoBlockSelect<T>;
+        cardGrid?: T | CardGridBlockSelect<T>;
+        stats?: T | StatsBlockSelect<T>;
+        callToAction?: T | CallToActionBlockSelect<T>;
+        postList?: T | PostListBlockSelect<T>;
+        contactForm?: T | ContactFormBlockSelect<T>;
+        faq?: T | FaqBlockSelect<T>;
+      };
+  seoEn?:
     | T
     | {
         title?: T;
@@ -710,6 +784,7 @@ export interface FaqBlockSelect<T extends boolean = true> {
  */
 export interface CategoriesSelect<T extends boolean = true> {
   title?: T;
+  titleEn?: T;
   slug?: T;
   sortOrder?: T;
   updatedAt?: T;
@@ -721,6 +796,7 @@ export interface CategoriesSelect<T extends boolean = true> {
  */
 export interface PostsSelect<T extends boolean = true> {
   title?: T;
+  titleEn?: T;
   slug?: T;
   category?: T;
   cover?: T;
@@ -729,6 +805,16 @@ export interface PostsSelect<T extends boolean = true> {
   publishedAt?: T;
   sortOrder?: T;
   seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+        noIndex?: T;
+      };
+  excerptEn?: T;
+  bodyEn?: T;
+  seoEn?:
     | T
     | {
         title?: T;
@@ -787,12 +873,15 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
 export interface SiteSetting {
   id: number;
   siteName: string;
+  siteNameEn?: string | null;
   description?: string | null;
+  descriptionEn?: string | null;
   logo?: (number | null) | Media;
   shareImage?: (number | null) | Media;
   navigation?:
     | {
         label: string;
+        labelEn?: string | null;
         /**
          * 填写以 / 开头的站内路径或完整的 HTTP(S) 地址。
          */
@@ -800,6 +889,7 @@ export interface SiteSetting {
         children?:
           | {
               label: string;
+              labelEn?: string | null;
               /**
                * 填写以 / 开头的站内路径或完整的 HTTP(S) 地址。
                */
@@ -813,6 +903,7 @@ export interface SiteSetting {
   footerLinks?:
     | {
         label: string;
+        labelEn?: string | null;
         /**
          * 填写以 / 开头的站内路径或完整的 HTTP(S) 地址。
          */
@@ -824,9 +915,12 @@ export interface SiteSetting {
   email?: string | null;
   phone?: string | null;
   address?: string | null;
+  addressEn?: string | null;
+  copyrightEn?: string | null;
   socialLinks?:
     | {
         label: string;
+        labelEn?: string | null;
         /**
          * 填写以 / 开头的站内路径或完整的 HTTP(S) 地址。
          */
@@ -843,18 +937,22 @@ export interface SiteSetting {
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
   siteName?: T;
+  siteNameEn?: T;
   description?: T;
+  descriptionEn?: T;
   logo?: T;
   shareImage?: T;
   navigation?:
     | T
     | {
         label?: T;
+        labelEn?: T;
         href?: T;
         children?:
           | T
           | {
               label?: T;
+              labelEn?: T;
               href?: T;
               id?: T;
             };
@@ -864,6 +962,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
     | T
     | {
         label?: T;
+        labelEn?: T;
         href?: T;
         id?: T;
       };
@@ -871,10 +970,13 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   email?: T;
   phone?: T;
   address?: T;
+  addressEn?: T;
+  copyrightEn?: T;
   socialLinks?:
     | T
     | {
         label?: T;
+        labelEn?: T;
         href?: T;
         id?: T;
       };

@@ -130,7 +130,10 @@ test('draft isolation, restart, first reads after publishing, renaming, moving a
     'SEO description',
   )
   assert.match((await page.locator('meta[name=robots]').getAttribute('content')) ?? '', /noindex/)
-  assert.equal(await page.getByRole('link', { name: 'Target' }).getAttribute('href'), '/featured')
+  assert.equal(
+    await page.getByRole('link', { name: 'Target' }).getAttribute('href'),
+    '/zh/featured',
+  )
   assert.match(await visit('/featured'), /Live report/)
   assert.match(await visit(postsPath(a)), /Live report/)
   assert.match(await visit('/posts'), /Live report/)
@@ -361,7 +364,7 @@ test('a CMS editor can compose the site layout, seven sections, contact form and
   )
   assert.equal(
     await page.locator('link[rel=canonical]').evaluate((link: HTMLLinkElement) => link.href),
-    web + '/',
+    web + '/zh',
   )
   const video = page.locator('video[controls]')
   assert.equal(await video.getAttribute('src'), src)
@@ -375,7 +378,7 @@ test('a CMS editor can compose the site layout, seven sections, contact form and
   )
   assert.equal(
     await page.getByRole('link', { name: '设计工作坊', exact: false }).getAttribute('href'),
-    postPath('events', post.slug),
+    postPath('events', post.slug, 'zh'),
   )
   assert.equal(
     await page.getByRole('link', { name: '社区' }).getAttribute('href'),
@@ -388,7 +391,7 @@ test('a CMS editor can compose the site layout, seven sections, contact form and
   await page.locator('header summary').click()
   assert.equal(
     await page.getByRole('link', { name: '活动', exact: true }).getAttribute('href'),
-    '/posts/events',
+    '/zh/posts/events',
   )
   assert.equal(
     await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),

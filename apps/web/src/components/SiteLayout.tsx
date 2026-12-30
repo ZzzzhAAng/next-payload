@@ -1,3 +1,5 @@
+import type { Language } from '@repo/types/page'
+import { LanguageSwitch } from './LanguageSwitch'
 import type { LinkDTO, SiteSettingsDTO } from '@repo/types'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -13,13 +15,13 @@ function NavLinks({ items }: { items: LinkDTO[] }) {
   )
 }
 
-export function SiteHeader({ settings }: { settings: SiteSettingsDTO }) {
+export function SiteHeader({ settings, lang }: { settings: SiteSettingsDTO; lang: Language }) {
   const { logo, navigation } = settings
   return (
     <header className="border-b border-zinc-200 bg-white">
       <div className="site-width flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-4">
         <Link
-          href="/"
+          href={`/${lang}`}
           className="flex min-w-0 items-center gap-3 text-lg font-semibold tracking-tight"
         >
           {logo && (
@@ -35,7 +37,7 @@ export function SiteHeader({ settings }: { settings: SiteSettingsDTO }) {
         </Link>
         {navigation?.length ? (
           <nav
-            aria-label="主导航"
+            aria-label={lang === 'en' ? 'Main navigation' : '主导航'}
             className="relative flex w-full flex-wrap items-center gap-x-6 gap-y-2 text-sm font-medium sm:w-auto"
           >
             {navigation.map((item, index) => (
@@ -46,7 +48,7 @@ export function SiteHeader({ settings }: { settings: SiteSettingsDTO }) {
                 {item.children.length > 0 && (
                   <details className="group" name="submenu">
                     <summary
-                      aria-label={`${item.label} 子菜单`}
+                      aria-label={`${item.label} ${lang === 'en' ? 'submenu' : '子菜单'}`}
                       className="cursor-pointer list-none rounded p-2 hover:bg-zinc-100"
                     >
                       <svg
@@ -73,12 +75,13 @@ export function SiteHeader({ settings }: { settings: SiteSettingsDTO }) {
             ))}
           </nav>
         ) : null}
+        <LanguageSwitch lang={lang} />
       </div>
     </header>
   )
 }
 
-export function SiteFooter({ settings }: { settings: SiteSettingsDTO }) {
+export function SiteFooter({ settings, lang }: { settings: SiteSettingsDTO; lang: Language }) {
   const {
     copyright,
     description,
@@ -107,7 +110,7 @@ export function SiteFooter({ settings }: { settings: SiteSettingsDTO }) {
             {description && <p className="mt-3 leading-6">{description}</p>}
           </div>
           {footerLinks.length > 0 && (
-            <nav aria-label="页脚链接">
+            <nav aria-label={lang === 'en' ? 'Footer' : '页脚链接'}>
               <NavLinks items={footerLinks} />
             </nav>
           )}
@@ -121,7 +124,10 @@ export function SiteFooter({ settings }: { settings: SiteSettingsDTO }) {
           <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-zinc-200 pt-5">
             <small className="text-sm">{copyright}</small>
             {socialLinks.length > 0 && (
-              <nav aria-label="社交媒体" className="flex flex-wrap gap-5">
+              <nav
+                aria-label={lang === 'en' ? 'Social links' : '社交媒体'}
+                className="flex flex-wrap gap-5"
+              >
                 <NavLinks items={socialLinks} />
               </nav>
             )}

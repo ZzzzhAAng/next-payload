@@ -30,6 +30,7 @@ export const Categories: CollectionConfig = {
   },
   fields: [
     { name: 'title', type: 'text', required: true },
+    { name: 'titleEn', type: 'text', label: '英文标题' },
     {
       name: 'slug',
       type: 'text',

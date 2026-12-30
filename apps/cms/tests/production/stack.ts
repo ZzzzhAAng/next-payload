@@ -36,7 +36,7 @@ async function freePort() {
 
 // The configured test database only supplies a local connection. All migrations,
 // content and credentials belong to the database created by this invocation.
-async function isolatedDatabase(cleanup: AsyncDisposableStack) {
+export async function isolatedDatabase(cleanup: AsyncDisposableStack) {
   const url = new URL(testDatabaseURL(process.env.TEST_DATABASE_URL))
   const client = new pg.Client({ connectionString: url.href })
   await client.connect()

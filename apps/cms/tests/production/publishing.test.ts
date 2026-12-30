@@ -33,7 +33,7 @@ test('a real CMS webhook refreshes the empty homepage and site name', async () =
   acknowledged(pageTag('home'))
   assert.match(await visit('/'), /Welcome/)
   assert.equal(await page.title(), 'Welcome | Publishing test')
-  assert.equal(await page.locator('header').innerText(), 'Publishing test')
+  assert.equal(await page.locator('header a[href="/zh"]').innerText(), 'Publishing test')
 })
 
 test('preview, publish, edit, rename, withdraw, republish and delete on warm caches', async () => {
@@ -103,13 +103,13 @@ test('a cached referring page follows a rename and keeps formatted text after wi
   acknowledged(pageTag('source'))
   const link = page.getByRole('link', { name: 'Target' })
   await visit('/source')
-  assert.equal(await link.getAttribute('href'), pagePath(target.slug))
+  assert.equal(await link.getAttribute('href'), pagePath(target.slug, 'zh'))
 
   const slug = '新 destination'
   await payload.update({ collection: 'pages', id: target.id, data: { slug, _status: 'published' } })
   acknowledged('pages', pageTag(target.slug), pageTag(slug))
   await visit('/source')
-  assert.equal(await link.getAttribute('href'), pagePath(slug))
+  assert.equal(await link.getAttribute('href'), pagePath(slug, 'zh'))
   await payload.update({ collection: 'pages', id: target.id, data: { _status: 'draft' } })
   acknowledged('pages', pageTag(slug))
   await visit('/source')

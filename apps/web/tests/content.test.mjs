@@ -7,6 +7,7 @@ import { pageTag } from '@repo/types/page'
 
 // Exercise the built app and its actual Next cache against a controllable CMS.
 const pages = new Map()
+let discoveryOffline = false
 const requests = []
 const previews = []
 let siteName = 'Test site'
@@ -17,6 +18,10 @@ const cms = createServer((req, res) => {
   if (url.pathname === '/api/globals/site-settings/dto') {
     if (!siteName) return res.writeHead(503).end()
     return res.end(JSON.stringify({ siteName }))
+  }
+  if (url.pathname === '/api/discovery') {
+    if (discoveryOffline) return res.writeHead(503).end()
+    return res.end(JSON.stringify({entries:[],next:null}))
   }
   const slug = decodeURIComponent(url.pathname.slice('/api/pages/slug/'.length))
   if (url.searchParams.get('draft') === 'true') {
@@ -79,11 +84,12 @@ test('uses the runtime CMS for / and permanently redirects /home', async () => {
   const body = await html('/')
   assert.match(body, /<title>Published homepage \| Test site<\/title>/)
   assert.match(body, /<html lang="zh-Hans"/)
+  assert.match(body,/hreflang="zh-CN"|hrefLang="zh-CN"/)
   const canonical = body.match(/rel="canonical" href="([^"]+)"/)?.[1]
-  assert.equal(new URL(canonical).href, 'https://www.example.com/')
+  assert.equal(new URL(canonical).href, 'https://www.example.com/zh')
   const redirect = await fetch(base + '/home', { redirect: 'manual' })
   assert.equal(redirect.status, 308)
-  assert.equal(new URL(redirect.headers.get('location'), base).pathname, '/')
+  assert.equal(new URL(redirect.headers.get('location'), base).pathname, '/zh')
 })
 
 test('encodes a Chinese or space-containing slug exactly once', async () => {
@@ -92,13 +98,13 @@ test('encodes a Chinese or space-containing slug exactly once', async () => {
     const path = '/' + encodeURIComponent(slug)
     const body = await html(path + '?source=campaign')
     assert.match(body, /<title>Correct path \| Test site<\/title>/)
-    assert.ok(body.includes(`rel="canonical" href="https://www.example.com${path}"`))
+    assert.ok(body.includes(`rel="canonical" href="https://www.example.com/zh${path}"`))
     assert.equal(requests.filter((url) => url === '/api/pages/slug' + path).length, 1)
   }
 })
 
 test('previews are private, not indexed and forward only the Payload token', async () => {
-  const path = '/preview?slug=preview-test'
+  const path = '/zh/preview?slug=preview-test'
   const anonymous = await html(path)
   assert.match(anonymous, /name="robots" content="noindex, nofollow"/)
   assert.doesNotMatch(anonymous, /rel="canonical"|Preview copy/)
@@ -157,4 +163,15 @@ test('publication, edits and deletion are visible on the first read after notifi
   const removed = await html(path, 404)
   assert.doesNotMatch(removed, /Edited copy/)
   assert.match(removed, /noindex|This page could not be found/)
+})
+
+test('discovery returns a temporary error instead of caching an incomplete directory', async () => {
+  for(const file of ['/sitemap.xml','/llms.txt']) {
+    discoveryOffline = true
+    const failure=await fetch(base+file)
+    assert.equal(failure.status,503)
+    assert.equal(failure.headers.get('cache-control'),'no-store')
+    discoveryOffline=false
+    assert.equal((await fetch(base+file)).status,200)
+  }
 })
