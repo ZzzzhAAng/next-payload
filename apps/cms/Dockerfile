@@ -20,10 +20,8 @@ COPY apps/web/package.json ./apps/web/package.json
 COPY packages/types/package.json ./packages/types/package.json
 RUN pnpm install --frozen-lockfile --filter @repo/cms...
 
-FROM base AS builder
+FROM deps AS builder
 
-COPY --from=deps /app/node_modules ./node_modules
-COPY --from=deps /app/apps/cms/node_modules ./apps/cms/node_modules
 COPY . .
 
 ENV NEXT_TELEMETRY_DISABLED=1

@@ -5,8 +5,10 @@ import { Hero } from '../blocks/Hero'
 import { MediaBlock } from '../blocks/MediaBlock'
 import { RichTextSection } from '../blocks/RichTextSection'
 import { siteBlocks } from '../blocks/SiteBlocks'
+import { pagesBySlugEndpoint, pagesByPathEndpoint, pagePreview } from '../endpoints/pages'
 import { seoField } from '../fields/content'
-import { pagesBySlugEndpoint, pagesByPathEndpoint } from '../endpoints/pages'
+import { requireActiveCategories } from '../utilities/categoryReferences'
+import { lockUploads } from '../utilities/mediaReferences'
 import {
   rememberPublishedSlug,
   revalidateDeletedPage,
@@ -22,16 +24,10 @@ export const Pages: CollectionConfig = {
     useAsTitle: 'title',
     // Preview relies on the CMS auth cookie being available on the web host
     // (localhost shares cookies across ports). Cross-domain preview is TODO.
-    preview: (doc) => {
-      const slug = doc.slug
-
-      if (!isPagePath(slug)) {
-        return null
-      }
-
-      const webURL = (process.env.WEB_URL ?? 'http://localhost:3001').replace(/\/+$/, '')
-
-      return `${webURL}/zh/preview?slug=${encodeURIComponent(slug)}`
+    preview: ({ id }) => {
+      if (!id) return null
+      const web = (process.env.WEB_URL || 'http://localhost:3001').replace(/\/+$/, '')
+      return `${web}/zh/preview?type=page&id=${id}`
     },
   },
   access: {
@@ -48,10 +44,29 @@ export const Pages: CollectionConfig = {
     },
   },
   defaultSort: '-updatedAt',
-  endpoints: [pagesBySlugEndpoint, pagesByPathEndpoint],
+  endpoints: [pagesBySlugEndpoint, pagesByPathEndpoint, pagePreview],
   forceSelect: { slug: true, _status: true },
   hooks: {
-    beforeChange: [rememberPublishedSlug],
+    beforeChange: [
+      rememberPublishedSlug,
+      async ({ data, originalDoc, req }) => {
+        const blocks = [
+          ...((data.content === undefined ? originalDoc?.content : data.content) ?? []),
+          ...((data.contentEn === undefined ? originalDoc?.contentEn : data.contentEn) ?? []),
+        ]
+        await lockUploads(
+          req,
+          blocks.flatMap((block) =>
+            block.blockType === 'richTextSection' ? [block.richText] : [],
+          ),
+        )
+        if ((data._status ?? originalDoc?._status) !== 'published') return
+        await requireActiveCategories(
+          req,
+          blocks.flatMap((block) => (block.blockType === 'postList' ? [block.category] : [])),
+        )
+      },
+    ],
     afterChange: [revalidatePage],
     afterDelete: [revalidateDeletedPage],
   },

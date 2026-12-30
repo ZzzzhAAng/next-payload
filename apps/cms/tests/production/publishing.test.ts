@@ -120,15 +120,19 @@ test('a cached referring page follows a rename and keeps formatted text after wi
 test('a rolled-back publication sends no notification and leaves no live row', async () => {
   const { payload, cms, deliveries } = stack
   const slug = 'rolled-back'
+  const read = async () => (await fetch(cms + '/api/content-revisions')).json()
+  const start = await read()
   await visit('/' + slug, 404)
   const req = await createLocalReq({}, payload)
   await initTransaction(req)
   try {
     await payload.create({ collection: 'pages', data: { slug, ...published('Hidden') }, req })
     assert.equal(deliveries.length, 0)
+    assert.deepEqual(await read(), start)
   } finally {
     await killTransaction(req)
   }
+  assert.deepEqual(await read(), start)
   assert.equal(deliveries.length, 0)
   assert.equal((await fetch(cms + '/api/pages/slug/' + slug)).status, 404)
   assert.doesNotMatch(await visit('/' + slug, 404), /Hidden/)
@@ -141,14 +145,14 @@ async function imageFile(background: string) {
   return { data, name: 'same.png', mimetype: 'image/png', size: data.length }
 }
 
-test('same-name replacement refreshes actual optimized pixels, then deletion removes the image', async () => {
+test('same-name replacement refreshes actual optimized pixels, and referenced files survive deletion attempts', async () => {
   const { payload, page, cms } = stack
   const media = await payload.create({
     collection: 'media',
     data: { alt: 'Original' },
     file: await imageFile('red'),
   })
-  await payload.create({
+  const gallery = await payload.create({
     collection: 'pages',
     data: {
       slug: 'gallery',
@@ -193,10 +197,14 @@ test('same-name replacement refreshes actual optimized pixels, then deletion rem
   const replacement = await readImage('Updated', 2)
   assert.equal(original.pathname, replacement.pathname)
   assert.notEqual(updated.href, replacement.href)
+  await assert.rejects(payload.delete({ collection: 'media', id: media.id }), { status: 409 })
+  assert.equal((await readImage('Updated', 2)).href, replacement.href)
+  await payload.delete({ collection: 'pages', id: gallery.id })
+  acknowledged('pages')
   await payload.delete({ collection: 'media', id: media.id })
   acknowledged('pages')
-  await visit('/gallery')
-  assert.equal(await image.count(), 0)
+  assert.equal((await fetch(replacement)).status, 404)
+  await visit('/gallery', 404)
 })
 
 test('a cold request during a CMS outage fails with 500 and recovers without republishing', async () => {

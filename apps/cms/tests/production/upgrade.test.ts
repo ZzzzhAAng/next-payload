@@ -26,6 +26,7 @@ test('upgrade an old database, restore a page revision, and remove only English 
   for (const migration of migrations.slice(0, bilingual)) await migration.up(args)
   // Use only columns that existed before the upgrade, independent of the current Payload schema.
   await pool.query(`
+    INSERT INTO categories (title,slug,sort_order) VALUES ('既有栏目','old',0);
     INSERT INTO media (alt,filename,mime_type) VALUES ('原图','old.png','image/png');
     INSERT INTO site_settings (site_name,logo_id) VALUES ('旧站点',1);
     INSERT INTO pages (title,slug,_status) VALUES ('已发布','original','published');
@@ -45,6 +46,21 @@ test('upgrade an old database, restore a page revision, and remove only English 
   })
   await pool.query("UPDATE _pages_v SET version_slug='original' WHERE latest")
   await migrations[bilingual].up(args)
+  const archive = migrations.find((m) => m.name === '20261230_081428_category_archive')!
+  await archive.up(args)
+  const category = () => payload.findByID({ collection: 'categories', id: 1 })
+  assert.equal((await category()).archived, false)
+  await payload.update({ collection: 'categories', id: 1, data: { archived: true } })
+  await assert.rejects(archive.down(args), (error: Error) => {
+    assert.match(String(error.cause ?? error), /Unarchive categories/)
+    return true
+  })
+  assert.equal((await category()).archived, true)
+  await payload.update({ collection: 'categories', id: 1, data: { archived: false } })
+  await archive.down(args)
+  assert.deepEqual((await pool.query('SELECT title,slug FROM categories')).rows, [
+    { title: '既有栏目', slug: 'old' },
+  ])
   const read = (draft = false) => payload.findByID({ collection: 'pages', id: 1, draft, depth: 0 })
   assert.equal((await read()).title, '已发布')
   assert.equal((await read(true)).title, '新草稿')

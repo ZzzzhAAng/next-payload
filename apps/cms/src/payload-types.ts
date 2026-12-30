@@ -368,6 +368,10 @@ export interface Category {
   title: string;
   titleEn?: string | null;
   slug: string;
+  /**
+   * 归档后从公开栏目和编辑器选项中移除，保留历史引用。恢复相关版本前请先取消归档。
+   */
+  archived?: boolean | null;
   sortOrder: number;
   updatedAt: string;
   createdAt: string;
@@ -786,6 +790,7 @@ export interface CategoriesSelect<T extends boolean = true> {
   title?: T;
   titleEn?: T;
   slug?: T;
+  archived?: T;
   sortOrder?: T;
   updatedAt?: T;
   createdAt?: T;

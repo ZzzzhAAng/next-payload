@@ -18,7 +18,7 @@ import type {
 } from '@repo/types'
 import { type Language, isPagePath, isSiteLink, localizedPath, pagePath } from '@repo/types/page'
 
-import { imageMimeTypes } from '../collections/Media'
+import { usableImage, usableUpload } from '../utilities/media'
 import type { Category, Media, Post, Page, SiteSetting } from '../payload-types'
 import { translated, indexableLanguages } from './language'
 
@@ -27,16 +27,15 @@ type Upload = null | number | Media | undefined
 // A replacement can keep the filename. Version the source URL as well as
 // expiring the page so both browsers and the Next image cache see the new file.
 function mediaURL(media: Media, origin: string) {
-  if (!media.url) return null
+  if (!usableUpload(media)) return null
   const source = new URL(media.url, origin)
-  if (!source.pathname.startsWith('/api/media/file/')) return null
   const url = new URL(source.pathname + source.search, origin)
   if (media.updatedAt) url.searchParams.set('v', media.updatedAt)
   return url.toString()
 }
 
 export const toMediaDTO = (media: Upload, origin: string): MediaDTO | null => {
-  if (!media || typeof media !== 'object' || !imageMimeTypes.includes(media.mimeType ?? '')) {
+  if (!usableImage(media)) {
     return null
   }
 
@@ -218,10 +217,15 @@ const toBlockDTO = (
 
 function localizedSEO(doc: Page | Post, origin: string, english: boolean, lang?: Language) {
   const seo = toSEO(english ? doc.seoEn : doc.seo, origin)
-  if (lang === 'en' && !english) seo.noIndex = true
+  const languages = indexableLanguages(doc)
+  if (
+    (lang === 'en' && !english) ||
+    (doc._status === 'published' && !languages.includes(lang ?? 'zh'))
+  )
+    seo.noIndex = true
   return {
     contentLanguage: english ? ('en' as const) : ('zh' as const),
-    indexableLanguages: indexableLanguages(doc),
+    indexableLanguages: languages,
     seo,
   }
 }
@@ -232,7 +236,7 @@ export function toPageDTO(page: Page, origin: string, lang?: Language, preview =
   return {
     id: page.id,
     title: (english ? page.titleEn : page.title) ?? '',
-    slug: page.slug,
+    slug: page.slug ?? '',
     _status: page._status === 'published' ? 'published' : 'draft',
     ...localizedSEO(page, origin, english, lang),
     content: (content ?? []).map((block) => toBlockDTO(block, origin, lang)),

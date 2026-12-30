@@ -5,6 +5,7 @@ import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
+import { contentRevisions } from './utilities/contentRevisions'
 import { discovery } from './endpoints/discovery'
 import { Pages } from './collections/Pages'
 import { Posts } from './collections/Posts'
@@ -24,7 +25,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  endpoints: [discovery],
+  endpoints: [discovery, contentRevisions],
   collections: [Users, Media, Pages, Categories, Posts],
   globals: [SiteSettings],
   editor: lexicalEditor(),

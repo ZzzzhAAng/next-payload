@@ -33,7 +33,13 @@ test('discovery traverses a full excluded batch and 1,001 bilingual articles wit
   })
   await payload.create({
     collection: 'pages',
-    data: { slug: 'untranslated', title: '仅中文', titleEn: 'Incomplete', _status: 'published' },
+    data: {
+      slug: 'untranslated',
+      title: '仅中文',
+      content: [{ blockType: 'hero', heading: '中文' }],
+      titleEn: 'Incomplete',
+      _status: 'published',
+    },
   })
   const body = {
     root: {

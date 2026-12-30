@@ -29,6 +29,7 @@ export const siteBlocks: Block[] = [
       name: 'category',
       type: 'relationship',
       relationTo: 'categories',
+      filterOptions: { archived: { equals: false } },
       admin: { description: '留空显示所有栏目。' },
     },
     {

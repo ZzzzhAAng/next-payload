@@ -2,10 +2,12 @@ import type { PostgresAdapter } from '@payloadcms/db-postgres'
 import type { DatabaseAdapterObj, PayloadRequest } from 'payload'
 import { setTimeout as wait } from 'node:timers/promises'
 
+import { advanceRevisions } from './contentRevisions'
+
 const pendingKey = Symbol.for('next-payload.pendingWebTags')
 type PendingTags = Map<number | string, Set<string>>
 
-export const revalidationEnabled = () => Boolean(process.env.WEB_URL && process.env.REVALIDATE_SECRET)
+const revalidationEnabled = () => Boolean(process.env.WEB_URL && process.env.REVALIDATE_SECRET)
 
 async function notify(tags: Set<string>) {
   const webURL = process.env.WEB_URL?.replace(/\/+$/, '')
@@ -69,6 +71,7 @@ export function withWebRevalidation(
 }
 
 export async function revalidateWeb(req: PayloadRequest, tags: string[]): Promise<void> {
+  await advanceRevisions(req, tags)
   if (!revalidationEnabled()) return
   const id = await req.transactionID
   if (id == null) return notify(new Set(tags))

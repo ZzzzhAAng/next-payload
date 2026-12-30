@@ -1,6 +1,6 @@
 import { isSiteLink } from '@repo/types/page'
 import type { Field } from 'payload'
-import { imageMimeTypes } from '../collections/Media'
+import { imageMimeTypes } from '../utilities/media'
 
 export const imageField = (name: string): Field => ({
   name,

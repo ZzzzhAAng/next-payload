@@ -26,6 +26,12 @@ export const discovery: Endpoint = {
     const options = {
       where: { id: { greater_than: after ?? 0 }, _status: { equals: 'published' } },
       draft: false,
+      depth: 1,
+      populate: {
+        media: { url: true, filename: true, mimeType: true },
+        pages: { slug: true, _status: true },
+        categories: { slug: true },
+      } as const,
       overrideAccess: false,
       sort: 'id',
       limit: 100,
@@ -35,15 +41,12 @@ export const discovery: Endpoint = {
         ? await payload.find({
             ...options,
             collection: 'pages',
-            depth: 0,
-            select: { ...select, contentEn: true },
+            select: { ...select, content: true, contentEn: true },
           })
         : await payload.find({
             ...options,
             collection: 'posts',
-            depth: 1,
-            populate: { categories: { slug: true } },
-            select: { ...select, category: true, bodyEn: true },
+            select: { ...select, category: true, body: true, bodyEn: true },
           })
     const entries: DiscoveryEntry[] = []
     for (const doc of result.docs) {

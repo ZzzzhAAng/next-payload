@@ -88,10 +88,11 @@ async function startServer(
   args: string[],
   port: number,
   probe: string,
+  env: NodeJS.ProcessEnv = process.env,
 ) {
   const child = spawn(process.execPath, args, {
     cwd,
-    env: { ...process.env, HOSTNAME: host, PORT: String(port) },
+    env: { ...env, HOSTNAME: host, PORT: String(port) },
     stdio: 'inherit',
   })
   const exited = once(child, 'exit')
@@ -155,13 +156,21 @@ export async function startStack(cleanup: AsyncDisposableStack) {
   const startCMS = () =>
     startServer(cleanup, standalone, ['server.js'], cmsPort, cms + '/api/globals/site-settings/dto')
   const stopCMS = await startCMS()
-  await startServer(
-    cleanup,
-    webRoot,
-    ['node_modules/next/dist/bin/next', 'start', '-H', host, '-p', String(webPort)],
-    webPort,
-    web + '/',
-  )
+  const startWeb = async (port: number, api: string) => {
+    const origin = `http://${host}:${port}`
+    await startServer(
+      cleanup,
+      webRoot,
+      ['node_modules/next/dist/bin/next', 'start', '-H', host, '-p', String(port)],
+      port,
+      origin + '/',
+      { ...process.env, PAYLOAD_API_URL: api },
+    )
+    return origin
+  }
+  await startWeb(webPort, cms + '/api')
+  // Only the primary instance is wired to the webhook observer.
+  const startPeer = async (api = cms + '/api') => startWeb(await freePort(), api)
   const browser = await chromium.launch({ channel: 'chromium' })
   cleanup.defer(() => browser.close())
   const page = await browser.newPage({ baseURL: web })
@@ -170,5 +179,5 @@ export async function startStack(cleanup: AsyncDisposableStack) {
     data: { email: 'editor@example.com', password: randomUUID() },
   })
   if (!registered.ok()) throw new Error(`Failed to initialize editor: ${registered.status()}`)
-  return { cms, web, payload, page, deliveries: observer.deliveries, startCMS, stopCMS }
+  return { cms, web, startPeer, payload, page, deliveries: observer.deliveries, startCMS, stopCMS }
 }

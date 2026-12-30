@@ -10,9 +10,16 @@
       "types": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./schema": {
+      "types": "./src/schema.ts",
+      "default": "./src/schema.ts"
+    },
     "./page": {
       "types": "./src/page.ts",
       "default": "./src/page.ts"
     }
+  },
+  "dependencies": {
+    "zod": "4.6.7"
   }
 }

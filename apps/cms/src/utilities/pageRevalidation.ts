@@ -7,7 +7,7 @@ import type {
 } from 'payload'
 
 import type { Page } from '../payload-types'
-import { revalidateWeb, revalidationEnabled } from './revalidate'
+import { revalidateWeb } from './revalidate'
 
 // previousDoc may be the newest draft, including a slug that was never published.
 // Read the live row in the same transaction, independently of the versions table.
@@ -31,13 +31,12 @@ export const rememberPublishedSlug: CollectionBeforeChangeHook<Page> = async ({
   originalDoc,
   req,
 }) => {
-  if (operation === 'update' && originalDoc && revalidationEnabled()) {
+  if (operation === 'update' && originalDoc) {
     context[`publishedSlug:${originalDoc.id}`] = await publishedSlug(req, originalDoc.id)
   }
 }
 
 export const revalidatePage: CollectionAfterChangeHook<Page> = async ({ context, doc, req }) => {
-  if (!revalidationEnabled()) return
   const previous = context[`publishedSlug:${doc.id}`]
   const tags = [pageTag(doc.id)]
   if (typeof previous === 'string') tags.push(pageTag(previous))

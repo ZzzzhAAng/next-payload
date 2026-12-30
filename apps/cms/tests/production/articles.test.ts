@@ -458,8 +458,14 @@ test('cover, logo, default sharing image and article override stay in sync after
   assert.equal(await page.locator('article img').getAttribute('alt'), 'Revised')
   await visit(postsPath('gallery'))
   assert.equal(await page.locator('main img').getAttribute('alt'), 'Revised')
-  await payload.delete({ collection: 'media', id: override.id })
-  acknowledged('pages', 'posts', 'site-settings')
+  await assert.rejects(payload.delete({ collection: 'media', id: override.id }), { status: 409 })
+  await payload.update({
+    collection: 'posts',
+    id: post.id,
+    data: { _status: 'published', seo: { image: null } },
+  })
+  acknowledged('posts')
+  await assert.rejects(payload.delete({ collection: 'media', id: override.id }), { status: 409 })
   await visit(path)
   assert.match((await meta.getAttribute('content')) ?? '', /teal\.png\?v=/)
 })

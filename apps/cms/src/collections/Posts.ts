@@ -3,8 +3,10 @@ import type { CollectionConfig } from 'payload'
 import { richTextField } from '../blocks/RichTextSection'
 import { postDetail, postList, postPreview } from '../endpoints/posts'
 import { imageField, seoField } from '../fields/content'
+import { requireActiveCategories } from '../utilities/categoryReferences'
+import { lockUploads } from '../utilities/mediaReferences'
 import { publishedSlug } from '../utilities/pageRevalidation'
-import { revalidateWeb, revalidationEnabled } from '../utilities/revalidate'
+import { revalidateWeb } from '../utilities/revalidate'
 
 export const Posts: CollectionConfig = {
   slug: 'posts',
@@ -25,10 +27,14 @@ export const Posts: CollectionConfig = {
   hooks: {
     beforeChange: [
       async ({ data, originalDoc, context, req }) => {
+        await lockUploads(req, [data.body, data.bodyEn])
+        if ((data._status ?? originalDoc?._status) === 'published') {
+          await requireActiveCategories(req, [data.category ?? originalDoc?.category])
+        }
         if (data._status === 'published' && !data.publishedAt && !originalDoc?.publishedAt) {
           data.publishedAt = new Date().toISOString()
         }
-        if (originalDoc && revalidationEnabled()) {
+        if (originalDoc) {
           context[`livePost:${originalDoc.id}`] = await publishedSlug(req, originalDoc.id, 'posts')
         }
         return data
@@ -36,7 +42,6 @@ export const Posts: CollectionConfig = {
     ],
     afterChange: [
       async ({ doc, req, context }) => {
-        if (!revalidationEnabled()) return
         // A draft over a published article still has a live row. Withdrawal does not.
         if (
           doc._status !== 'published' &&
@@ -71,6 +76,7 @@ export const Posts: CollectionConfig = {
       name: 'category',
       type: 'relationship',
       relationTo: 'categories',
+      filterOptions: { archived: { equals: false } },
       required: true,
       index: true,
     },

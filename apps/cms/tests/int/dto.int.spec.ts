@@ -84,10 +84,27 @@ const richText: RichTextSectionBlock['richText'] = {
 
 describe('translation rules', () => {
   it('does not advertise an incomplete page or an empty Lexical paragraph', () => {
-    const doc = { titleEn: 'Title', _status: 'published' as const }
+    const doc = { title: '标题', body: richText, titleEn: 'Title', _status: 'published' as const }
     const empty = {
       root: { ...richText.root, children: [{ type: 'paragraph', version: 1, children: [] }] },
     }
+    expect(indexableLanguages({ ...doc, body: empty })).toEqual([])
+    expect(
+      indexableLanguages({ ...doc, contentEn: [{ blockType: 'mediaBlock', media: 123 }] }),
+    ).toEqual(['zh'])
+    const nodes = (value: unknown) => ({
+      root: {
+        ...richText.root,
+        children: [{ type: 'upload', relationTo: 'media', value, version: 1 }],
+      },
+    })
+    expect(indexableLanguages({ ...doc, bodyEn: nodes(123) })).toEqual(['zh'])
+    expect(
+      indexableLanguages({
+        ...doc,
+        bodyEn: nodes({ url: '/api/media/file/note.pdf', mimeType: 'application/pdf' }),
+      }),
+    ).toEqual(['zh', 'en'])
     expect(indexableLanguages({ ...doc, bodyEn: empty })).toEqual(['zh'])
     expect(
       indexableLanguages({
@@ -362,9 +379,10 @@ describe('DTO mapping', () => {
       const replacement = await checkImage('Replaced')
       expect(new URL(replacement).pathname).toBe(new URL(updated).pathname)
       expect(replacement).not.toBe(updated)
-      await payload.delete({ collection: 'media', id: media.id })
-      const { content } = await readPage(mediaPage.slug)
-      expect(content).toMatchObject([{ media: null }, { image: null }, { html: '' }])
+      await expect(payload.delete({ collection: 'media', id: media.id })).rejects.toMatchObject({
+        status: 409,
+      })
+      expect(await checkImage('Replaced')).toBe(replacement)
     } finally {
       vi.unstubAllEnvs()
       await payload.delete({ collection: 'pages', id: mediaPage.id })

@@ -1,9 +1,7 @@
-import type { CollectionConfig } from 'payload'
+import { APIError, type CollectionConfig } from 'payload'
 
+import { protectMedia } from '../utilities/mediaReferences'
 import { revalidateWeb } from '../utilities/revalidate'
-
-// Media is also used for downloadable files in rich text.
-export const imageMimeTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif']
 
 export const Media: CollectionConfig = {
   slug: 'media',
@@ -11,6 +9,7 @@ export const Media: CollectionConfig = {
     read: () => true,
   },
   hooks: {
+    beforeDelete: [async ({ req, id }) => protectMedia(req, id)],
     afterChange: [
       async ({ operation, req }) => {
         if (operation === 'update') await revalidateWeb(req, ['pages', 'posts', 'site-settings'])
@@ -30,6 +29,19 @@ export const Media: CollectionConfig = {
     },
   ],
   upload: {
+    // Payload reports missing files as storage failures. Distinguish a deleted
+    // record (404) from a missing file on a still-live record (500).
+    handlers: [
+      async (req, { params }) => {
+        const asset = await req.payload.db.findOne({
+          collection: 'media',
+          req,
+          select: { id: true },
+          where: { filename: { equals: params.filename } },
+        })
+        if (!asset) throw new APIError('Media not found.', 404)
+      },
+    ],
     staticDir: process.env.CMS_MEDIA_DIR || 'media',
   },
 }

@@ -21,9 +21,10 @@ export async function Preview({ query, lang }: { query: Query; lang: Language })
   const { slug, type, id } = query
   const token = (await cookies()).get('payload-token')
   const cookie = token ? `payload-token=${token.value}` : null
-  const postID = positiveInteger(id)
-  const pageSlug = type === undefined && isPagePath(slug) ? slug : null
-  if (!pageSlug && !(type === 'post' && postID)) notFound()
+  const documentID = positiveInteger(id)
+  const pageSlug = type === undefined && id === undefined && isPagePath(slug) ? slug : null
+  if (!pageSlug && !((type === 'page' || type === 'post') && documentID && slug === undefined))
+    notFound()
 
   if (!cookie) {
     return (
@@ -35,8 +36,9 @@ export async function Preview({ query, lang }: { query: Query; lang: Language })
     )
   }
 
-  const page = pageSlug ? await getDraftPage(pageSlug, cookie, lang) : null
-  const post = type === 'post' && postID ? await getDraftPost(postID, cookie, lang) : null
+  const target = type === 'page' ? documentID : pageSlug
+  const page = target ? await getDraftPage(target, cookie, lang) : null
+  const post = type === 'post' && documentID ? await getDraftPost(documentID, cookie, lang) : null
   if (!page && !post) notFound()
   return (
     <>

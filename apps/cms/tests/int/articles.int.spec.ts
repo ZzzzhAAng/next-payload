@@ -87,6 +87,44 @@ describe('content and navigation validation', () => {
     await expect(payload.delete({ collection: 'categories', id })).resolves.toMatchObject({ id })
   })
 
+  it('preserves a category referenced only by an older article draft', async () => {
+    const { id } = await payload.create({
+      collection: 'categories',
+      data: { slug: randomUUID(), title: 'Archive', sortOrder: 0 },
+    })
+    const next = await payload.create({
+      collection: 'categories',
+      data: { slug: randomUUID(), title: 'Active', sortOrder: 0 },
+    })
+    const post = await payload.create({
+      collection: 'posts',
+      draft: true,
+      data: { title: 'First', category: next.id, _status: 'draft' },
+    })
+    try {
+      await payload.update({
+        collection: 'posts',
+        id: post.id,
+        draft: true,
+        data: { category: id, _status: 'draft' },
+      })
+      await payload.update({
+        collection: 'posts',
+        id: post.id,
+        draft: true,
+        data: { title: 'New', category: next.id, _status: 'draft' },
+      })
+      await payload.update({ collection: 'categories', id, data: { archived: true } })
+      await expect(payload.delete({ collection: 'categories', id })).rejects.toMatchObject({
+        status: 409,
+      })
+    } finally {
+      await payload.delete({ collection: 'posts', id: post.id })
+      await payload.delete({ collection: 'categories', id })
+      await payload.delete({ collection: 'categories', id: next.id })
+    }
+  })
+
   it('protects a category linked only from a page section', async () => {
     const { id } = await payload.create({
       collection: 'categories',

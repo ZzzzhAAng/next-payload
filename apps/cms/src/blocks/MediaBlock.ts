@@ -1,6 +1,6 @@
 import type { Block } from 'payload'
 
-import { imageMimeTypes } from '../collections/Media'
+import { imageMimeTypes } from '../utilities/media'
 
 export const MediaBlock: Block = {
   slug: 'mediaBlock',
